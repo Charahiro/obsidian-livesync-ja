@@ -25,6 +25,13 @@ import { currentLang, translateLiveSyncMessage } from "@/common/translation";
 // than being message-catalogue keys. Keep their Japanese wording in source: when
 // upstream assigns a catalogue key, this entry must be removed in favour of it.
 const unkeyedJapaneseSettingsText: Readonly<Record<string, string>> = {
+    "Batch database updates in LiveSync mode": "LiveSync モードでデータベースをまとめて更新する",
+    "Seconds. The quiet period after the latest pending update before local database processing becomes due.":
+        "最後の更新からローカルデータベースの処理を始めるまで、次の更新がないか待つ時間（秒）です。",
+    "Seconds. The maximum intentional wait from the first pending update before local database processing becomes due. This does not guarantee when database processing, network delivery, or reflection to another device will complete.":
+        "最初の更新を受け付けてからローカルデータベースの処理開始を待つ時間の上限（秒）です。データベース処理、通信、ほかの端末への反映が完了する時刻は保証されません。",
+    "Wait for a bounded local quiet period before processing file updates in LiveSync mode, reducing intermediate database updates while delaying their reflection to remote devices.":
+        "LiveSync モードで、端末上の編集が落ち着くまで上限時間を設けて待ち、ファイルの更新をまとめて処理します。編集中のデータベース更新が減る分、ほかの端末への反映が遅くなります。",
     "Sync Mode": "同期モード",
     "Server URI": "サーバー URI",
     Username: "ユーザー名",

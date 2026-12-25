@@ -21,7 +21,9 @@ const focusedScenarios = new Set([
     "configuration-encryption-sync",
     "review-harness",
     "p2p-pane",
+    "replication-status",
     "vault-reflection",
+    "third-party-chunks",
     "couchdb-upload",
     "couchdb-http-cache",
     "chunk-fetch-retry",
@@ -35,6 +37,7 @@ const focusedScenarios = new Set([
     "p2p-setup-uri-workflow",
     "partial-startup-file-failure",
     "startup-scan",
+    "startup-integrity",
     "stale-file-restart",
     "folder-batch",
     "setup-uri-workflow",
@@ -43,11 +46,15 @@ const focusedScenarios = new Set([
     "hidden-file-snippet-sync",
     "hidden-file-selectors",
     "customisation-sync",
+    "customisation-catalogue-reload",
+    "optional-file-save-completion",
+    "livesync-batch",
     "received-change-readiness",
     "internal-metadata-doctor",
     "setting-markdown-export",
     "setting-markdown-roundtrip",
     "upgrade-from-stable",
+    "upgrade-livesync-batching",
 ]);
 
 function usage(): string {
