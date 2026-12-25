@@ -455,6 +455,10 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         zh: "新增连接",
         "zh-tw": "新增連線",
     },
+    "Add trailing slash and continue": {
+        def: "Add trailing slash and continue",
+        ja: "末尾にスラッシュを追加して続ける",
+    },
     "AddOn Module (ConfigSync) has not been loaded. This is very unexpected situation. Please report this issue.": {
         def: "AddOn Module (ConfigSync) has not been loaded. This is very unexpected situation. Please report this issue.",
         es: "El módulo complementario (ConfigSync) no se ha cargado. Esta situación es muy inesperada. Por favor informa de este problema.",
@@ -643,6 +647,10 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
             "zh-tw":
                 "分析資料庫使用情況並產生 TSV 報告，方便你自行診斷。你可以將產生的報告貼到任何慣用的試算表中查看。",
         },
+    "Another Journal operation is already in progress. Try again when it finishes.": {
+        def: "Another Journal operation is already in progress. Try again when it finishes.",
+        ja: "別のジャーナル操作が進行中です。完了後に再試行してください。",
+    },
     "Application ID": {
         def: "Application ID",
         ja: "アプリケーション ID",
@@ -948,6 +956,10 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         ru: "Проверяет документы, которые ещё не были преобразованы в path-obfuscated ID, и при необходимости преобразует их.",
         zh: "检查尚未转换为路径混淆 ID 的文档，并在需要时将其转换。",
         "zh-tw": "檢查尚未轉換為路徑混淆 ID 的文件，並在需要時進行轉換。",
+    },
+    "Check Object Storage folder prefix": {
+        def: "Check Object Storage folder prefix",
+        ja: "オブジェクトストレージのフォルダープレフィックスを確認",
     },
     "Check server requirements": {
         def: "Check server requirements",
@@ -1416,6 +1428,10 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         ru: "CouchDB проверяет имя базы при подключении. Имя не может быть пустым.",
         zh: "CouchDB 会在连接时校验数据库名称。名称不能为空。",
         "zh-tw": "連線時，CouchDB 會驗證資料庫名稱。請填寫資料庫名稱。",
+    },
+    "Could not clear the local Journal history. Check the log and try again.": {
+        def: "Could not clear the local Journal history. Check the log and try again.",
+        ja: "ローカルのジャーナル履歴を消去できませんでした。ログを確認して再試行してください。",
     },
     "Create or connect to database and continue": {
         def: "Create or connect to database and continue",
@@ -4005,6 +4021,10 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         zh: "Peer-to-Peer 同步",
         "zh-tw": "Peer-to-Peer 同步",
     },
+    "Keep as typed and continue": {
+        def: "Keep as typed and continue",
+        ja: "入力したまま続ける",
+    },
     "Keep empty folder": {
         def: "Keep empty folder",
         es: "Mantener carpetas vacías",
@@ -5933,6 +5953,20 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
             zh: "混淆属性（例如文件路径、大小、创建和修改日期）通过让远端服务器上更难识别你文件和文件夹的结构与名称，增加了一层额外的安全保障。这有助于保护你的隐私，也让未授权用户更难推断出关于你数据的信息。",
             "zh-tw":
                 "混淆屬性（例如檔案路徑、大小、建立時間與修改時間）可以額外增加一層安全保護，讓遠端伺服器上的檔案與資料夾結構及名稱更難被辨識。這有助於保護你的隱私，也讓未授權使用者更難推測你的資料資訊。",
+        },
+    "Object Storage Journal replication is not available. Retry this action when the connection is ready.": {
+        def: "Object Storage Journal replication is not available. Retry this action when the connection is ready.",
+        ja: "オブジェクトストレージのジャーナル同期を利用できません。接続の準備ができたら再試行してください。",
+    },
+    "Object Storage only. Lists Journals from the beginning and receives only those this device has not processed. The full remote listing may take time. This action does not send local changes, and processed history is retained.":
+        {
+            def: "Object Storage only. Lists Journals from the beginning and receives only those this device has not processed. The full remote listing may take time. This action does not send local changes, and processed history is retained.",
+            ja: "オブジェクトストレージ専用です。ジャーナルを最初から一覧にして、この端末で未処理のものだけを受信します。全件の確認には時間がかかることがあります。ローカルの変更は送信せず、処理済みの履歴を保持します。",
+        },
+    "Object Storage only. Runs a normal receive first. If the receive does not complete, the local scan does not start. It then scans local changes from the beginning and sends only unknown changes. The full local scan may take time; Journal history is retained.":
+        {
+            def: "Object Storage only. Runs a normal receive first. If the receive does not complete, the local scan does not start. It then scans local changes from the beginning and sends only unknown changes. The full local scan may take time; Journal history is retained.",
+            ja: "オブジェクトストレージ専用です。通常の受信が完了した後でのみ、ローカルの変更を最初からスキャンして未送信の変更だけを送ります。全件のスキャンには時間がかかることがあります。ジャーナル履歴は保持されます。",
         },
     "Obsidian version": {
         def: "Obsidian version",
@@ -8903,6 +8937,10 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         zh: "重建操作（仅远端）",
         "zh-tw": "重建作業（僅遠端）",
     },
+    "Receive Journals": {
+        def: "Receive Journals",
+        ja: "ジャーナルを受信",
+    },
     "Recovery and Repair": {
         def: "Recovery and Repair",
         es: "Recuperación y reparación",
@@ -9389,6 +9427,18 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         ru: "Перезапустить мастер",
         zh: "重新运行向导",
         "zh-tw": "重新執行精靈",
+    },
+    "Rescan and send": {
+        def: "Rescan and send",
+        ja: "再スキャンして送信",
+    },
+    "Rescan local changes and send": {
+        def: "Rescan local changes and send",
+        ja: "ローカルの変更を再スキャンして送信",
+    },
+    "Rescan remote Journals and receive": {
+        def: "Rescan remote Journals and receive",
+        ja: "リモートのジャーナルを再スキャンして受信",
     },
     Resend: {
         def: "Resend",
@@ -11401,6 +11451,10 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         zh: "本库中的文件与服务器上的几乎一致。",
         "zh-tw": "此 Vault 中的檔案幾乎與伺服器上的相同。",
     },
+    "The folder prefix does not end with '/'. Without the slash, it may overlap with another folder prefix.": {
+        def: "The folder prefix does not end with '/'. Without the slash, it may overlap with another folder prefix.",
+        ja: "フォルダープレフィックスの末尾に「/」がありません。スラッシュがないと、ほかのフォルダーのプレフィックスと重複する可能性があります。",
+    },
     "The following accepted nodes are missing its node information:\n- ${missingNodes}\n\nThis indicates that they have not been connected for some time or have been left on an older version.\nIt is preferable to update all devices if possible. If you have any devices that are no longer in use, you can clear all accepted nodes by locking the remote once.":
         {
             def: "The following accepted nodes are missing its node information:\n- ${missingNodes}\n\nThis indicates that they have not been connected for some time or have been left on an older version.\nIt is preferable to update all devices if possible. If you have any devices that are no longer in use, you can clear all accepted nodes by locking the remote once.",
@@ -11473,6 +11527,18 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         ru: "локальную базу, то есть данные синхронизации, надо собрать заново.",
         zh: "本地数据库（即同步信息）必须重建。",
         "zh-tw": "本機資料庫，也就是同步資訊，必須重新建立。",
+    },
+    "The local Journal rescan and send completed.": {
+        def: "The local Journal rescan and send completed.",
+        ja: "ローカルのジャーナルの再スキャンと送信が完了しました。",
+    },
+    "The local Journal rescan and send failed. Check the log for details before retrying.": {
+        def: "The local Journal rescan and send failed. Check the log for details before retrying.",
+        ja: "ローカルのジャーナルの再スキャンと送信に失敗しました。再試行の前にログで詳細を確認してください。",
+    },
+    "The local Journal rescan and send stopped before completion. Run it again when ready.": {
+        def: "The local Journal rescan and send stopped before completion. Run it again when ready.",
+        ja: "ローカルのジャーナルの再スキャンと送信が途中で停止しました。準備ができたら再実行してください。",
     },
     "The maximum duration for which chunks can be incubated within the document. Chunks exceeding this period will graduate to independent chunks.":
         {
@@ -11553,6 +11619,18 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         ru: "Удалённая база уже настроена, и настройки совместимы (или стали совместимы после этой операции).",
         zh: "远端已设置好，且配置兼容（或经此操作后已兼容）。",
         "zh-tw": "遠端已經設定完成，且設定相容（或透過此操作變得相容）。",
+    },
+    "The remote Journal listing and receive completed.": {
+        def: "The remote Journal listing and receive completed.",
+        ja: "リモートのジャーナルの一覧取得と受信が完了しました。",
+    },
+    "The remote Journal listing and receive failed. Check the log for details before retrying.": {
+        def: "The remote Journal listing and receive failed. Check the log for details before retrying.",
+        ja: "リモートのジャーナルの一覧取得と受信に失敗しました。再試行の前にログで詳細を確認してください。",
+    },
+    "The remote Journal listing and receive stopped before completion. Run it again when ready.": {
+        def: "The remote Journal listing and receive stopped before completion. Run it again when ready.",
+        ja: "リモートのジャーナルの一覧取得と受信が途中で停止しました。準備ができたら再実行してください。",
     },
     "The Room ID for P2P connection. This should be same among your devices.": {
         def: "The Room ID for P2P connection. This should be same among your devices.",

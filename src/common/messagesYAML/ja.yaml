@@ -1,3 +1,22 @@
+"Add trailing slash and continue": "末尾にスラッシュを追加して続ける"
+"Check Object Storage folder prefix": "オブジェクトストレージのフォルダープレフィックスを確認"
+"Could not clear the local Journal history. Check the log and try again.": "ローカルのジャーナル履歴を消去できませんでした。ログを確認して再試行してください。"
+"Keep as typed and continue": "入力したまま続ける"
+"The folder prefix does not end with '/'. Without the slash, it may overlap with another folder prefix.": "フォルダープレフィックスの末尾に「/」がありません。スラッシュがないと、ほかのフォルダーのプレフィックスと重複する可能性があります。"
+"Another Journal operation is already in progress. Try again when it finishes.": "別のジャーナル操作が進行中です。完了後に再試行してください。"
+"Object Storage Journal replication is not available. Retry this action when the connection is ready.": "オブジェクトストレージのジャーナル同期を利用できません。接続の準備ができたら再試行してください。"
+"Object Storage only. Runs a normal receive first. If the receive does not complete, the local scan does not start. It then scans local changes from the beginning and sends only unknown changes. The full local scan may take time; Journal history is retained.": "オブジェクトストレージ専用です。通常の受信が完了した後でのみ、ローカルの変更を最初からスキャンして未送信の変更だけを送ります。全件のスキャンには時間がかかることがあります。ジャーナル履歴は保持されます。"
+"Object Storage only. Lists Journals from the beginning and receives only those this device has not processed. The full remote listing may take time. This action does not send local changes, and processed history is retained.": "オブジェクトストレージ専用です。ジャーナルを最初から一覧にして、この端末で未処理のものだけを受信します。全件の確認には時間がかかることがあります。ローカルの変更は送信せず、処理済みの履歴を保持します。"
+"Receive Journals": "ジャーナルを受信"
+"Rescan and send": "再スキャンして送信"
+"Rescan local changes and send": "ローカルの変更を再スキャンして送信"
+"Rescan remote Journals and receive": "リモートのジャーナルを再スキャンして受信"
+"The local Journal rescan and send completed.": "ローカルのジャーナルの再スキャンと送信が完了しました。"
+"The local Journal rescan and send stopped before completion. Run it again when ready.": "ローカルのジャーナルの再スキャンと送信が途中で停止しました。準備ができたら再実行してください。"
+"The local Journal rescan and send failed. Check the log for details before retrying.": "ローカルのジャーナルの再スキャンと送信に失敗しました。再試行の前にログで詳細を確認してください。"
+"The remote Journal listing and receive completed.": "リモートのジャーナルの一覧取得と受信が完了しました。"
+"The remote Journal listing and receive stopped before completion. Run it again when ready.": "リモートのジャーナルの一覧取得と受信が途中で停止しました。準備ができたら再実行してください。"
+"The remote Journal listing and receive failed. Check the log for details before retrying.": "リモートのジャーナルの一覧取得と受信に失敗しました。再試行の前にログで詳細を確認してください。"
 ", please select the option that best describes the current state of your Vault. The application will then check your files in the most appropriate way based on your selection.": 、現在の Vault の状態に最も当てはまる項目を選択してください。選択内容に基づき、最適な方法でファイルがチェックされます。
 (Active): （有効）
 (BETA) Always overwrite with a newer file: （ベータ機能）常に新しいファイルで上書きする
