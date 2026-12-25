@@ -120,10 +120,7 @@ const unkeyedJapaneseSettingsText: Readonly<Record<string, string>> = {
     "Configuration Encryption": "設定の暗号化",
     "Encrypting sensitive configuration items": "機微な設定項目を暗号化",
     "Passphrase of sensitive configuration items": "機微な設定項目のパスフレーズ",
-    "This passphrase will not be copied to another device. It will be set to `Default` until you configure it again.":
-        "このパスフレーズは他のデバイスにはコピーされません。再設定するまで「既定」に設定されます。",
     "Use a custom passphrase": "カスタムパスフレーズを使用",
-    "Ask an passphrase at every launch": "起動のたびにパスフレーズを尋ねる",
     Developer: "開発者向け",
     "Enable Developers' Debug Tools (If available).": "開発者向けデバッグツールを有効にする（利用可能な場合）",
     "While enabled, it causes very performance impact but debugging replication testing and other features will be enabled. Please disable this if you have not read the source code. Requires restart of Obsidian. Sometimes there is no implementation.":

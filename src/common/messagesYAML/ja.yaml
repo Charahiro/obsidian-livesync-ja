@@ -1689,10 +1689,6 @@ Ui:
             Scram: 緊急停止
             SendChunks: チャンクを送信
             Syncing: 同期
-            WarningLockedReadyAction: 準備できました。データベースのロックを解除します
-            WarningLockedReadyText: 意図しないVault破損を防ぐため、リモートデータベースは同期用にロックされています。（このデバイスは「解決済み」としてマークされています。）すべてのデバイスが「解決済み」になったら、データベースのロックを解除してください。この警告は、レプリケーションでデバイスが解決済みと確認されるまで表示され続けます。
-            WarningLockedResolveAction: バックアップを作成しました。このデバイスを解決済みにします
-            WarningLockedResolveText: このデバイスが「解決済み」としてマークされていないため、Vault破損を防ぐ目的でリモートデータベースは同期用にロックされています。Vaultをバックアップし、ローカルデータベースをリセットしてから「このデバイスを解決済みにする」を選択してください。この警告は、レプリケーションでデバイスが解決済みと確認されるまで表示され続けます。
             WriteRedFlagAndRestart: フラグを立てて再起動
         Patches:
             CompatibilityConflict: 互換性（競合時の挙動）
@@ -1951,3 +1947,25 @@ You should create a new synchronisation destination and rebuild your data there.
 You should perform this operation only in exceptional circumstances, such as when the server data is completely corrupted, when changes on all other devices are no longer needed, or when the database size has become unusually large in comparison to the Vault size.:
     この操作は、サーバーデータが完全に破損している場合、他のすべてのデバイスでの変更が不要になった場合、データベース サイズが Vault
     サイズと比較して異常に大きくなった場合など、例外的な状況でのみ実行してください。
+"I am ready, unlock the database": "準備できました。データベースのロックを解除します"
+"To prevent unwanted vault corruption, the remote database has been locked for synchronisation. (This device is marked as 'resolved'.) When all your devices are marked as 'resolved', unlock the database. This warning will continue to appear until replication confirms the device is resolved.": "意図しないVault破損を防ぐため、リモートデータベースは同期用にロックされています。（このデバイスは「解決済み」としてマークされています。）すべてのデバイスが「解決済み」になったら、データベースのロックを解除してください。この警告は、レプリケーションでデバイスが解決済みと確認されるまで表示され続けます。"
+"I have made a backup, mark this device as resolved": "バックアップを作成しました。このデバイスを解決済みにします"
+"The remote database is locked for synchronisation to prevent vault corruption because this device is not marked as 'resolved'. Please back up your vault, reset the local database, and select 'Mark this device as resolved'. This warning will persist until replication confirms the device is resolved.": "このデバイスが「解決済み」としてマークされていないため、Vault破損を防ぐ目的でリモートデータベースは同期用にロックされています。Vaultをバックアップし、ローカルデータベースをリセットしてから「このデバイスを解決済みにする」を選択してください。この警告は、レプリケーションでデバイスが解決済みと確認されるまで表示され続けます。"
+"Cancel all and reboot": "すべて中止して再起動"
+"Compare time and take newer": "更新日時を比較して新しい方を採用"
+"Conflict & Deletion Options": "競合と削除の設定"
+"Data retrieval scheduled": "データ取得を開始"
+"Delete local files if deleted on remote": "リモートで削除されたローカルファイルを削除"
+"Delete local files if not on remote": "リモートにないローカルファイルを削除"
+"Finalise the process and resume normal operation": "処理を完了して通常動作を再開"
+"How should files that were deleted on other devices be handled?\n\n- **${NEWER_CLEANUP}**: Delete local files if they were deleted on remote.\n  This is useful if you want to keep your vault clean and consistent across devices, but please make sure you have a backup if there is already any important data in your vault.\n- **${NEWER_SYNC_ALL}**: Recreate remote files even if they were deleted on remote.\n  This option will keep all your local files, but it may cause duplicates if there are files that exist on local but not on remote. You can clean up these duplicates manually after the synchronisation.": "ほかのデバイスで削除されたファイルをどのように扱いますか？\n\n- **${NEWER_CLEANUP}**：リモートで削除されたローカルファイルも削除します。\n  デバイス間でVaultを整理された一貫した状態に保てます。重要なデータがある場合は必ずバックアップしてください。\n- **${NEWER_SYNC_ALL}**：リモートで削除されていても、ローカルファイルから再作成します。\n  ローカルファイルは保持されますが、重複が発生する可能性があります。同期後に手動で整理できます。"
+"How to handle extra existing local files?": "リモートにない既存のローカルファイルをどう扱いますか？"
+"Keep local files even if deleted on remote": "リモートで削除されていてもローカルファイルを保持"
+"Keep local files even if not on remote": "リモートにないローカルファイルも保持"
+"Overwrite all with remote files": "すべてをリモートファイルで上書き"
+"Reboot to re-run the process": "再起動して処理をやり直す"
+"Since you have chosen to overwrite all local files with remote data, **how would you like to handle local files that are not present in the remote database?**\n\n- **${DELETE_ALL}**: Local-only files and remote-deleted files will be removed.\n  This option will make your local vault exactly the same as the remote database, but please make sure you have a backup if there is any important data in your vault.\n- **${DELETE_NONE}**: All existing local files will be preserved.\n  This option will keep all your local files, but it may cause duplicates if there are files that exist on local but not on remote. You can clean up these duplicates manually after the synchronisation.": "ローカルファイルをリモートデータで上書きする場合、**リモートデータベースに存在しないローカルファイルをどのように扱いますか？**\n\n- **${DELETE_ALL}**：ローカルにのみ存在するファイルと、リモートで削除されたファイルを削除します。\n  ローカルVaultはリモートデータベースと同じ状態になります。重要なデータがある場合は必ずバックアップしてください。\n- **${DELETE_NONE}**：既存のローカルファイルをすべて保持します。\n  ローカルファイルは保持されますが、リモートに存在しないファイルがあると重複が発生する可能性があります。同期後に手動で整理できます。"
+"Some files failed to synchronise. What would you like to do?": "一部のファイルを同期できませんでした。どうしますか？"
+"Synchronisation Issues Detected": "同期の問題を検出"
+"Use the detailed flow": "詳細な手順を使用"
+"We are about to retrieve the remote data.\n\nFirstly, how shall we handle the data retrieved from this remote source?\n\n- **${NEWER_WINS}**: Compares the modified time of files and takes the newer one.\n  If you have been using Self-hosted LiveSync and have made changes on multiple devices, this option may be suitable for you as it tries to merge changes based on modified time.\n- **${REMOTE_WINS}**: Remote data is the source of truth.\n  If you are new to using Self-hosted LiveSync. This option may be easiest to understand and get started with.\n  It will overwrite all your local files with the remote data, so please make sure you have a backup if there is any important data in your vault.\n- **${DETAILED}**: Opens the detailed setup wizard.\n  If you want to have more control over the synchronisation process, or want to review the changes before applying, you can choose this option to use the detailed flow.": "リモートデータを取得します。\n\n最初に、リモートから取得するデータの扱い方を選択してください。\n\n- **${NEWER_WINS}**：ファイルの更新日時を比較し、新しい方を採用します。\n  複数のデバイスで変更していた場合に、更新日時に基づいて変更を統合できます。\n- **${REMOTE_WINS}**：リモートデータを正として扱います。\n  ローカルファイルはリモートデータで上書きされるため、重要なデータがある場合は必ずバックアップしてください。\n- **${DETAILED}**：詳細なセットアップウィザードを開きます。\n  同期処理を細かく制御したい場合や、適用前に変更を確認したい場合に選択してください。"

@@ -8,6 +8,14 @@ import { liveSyncProvisionalEnglishMessages } from "@/common/messages/LiveSyncPr
 describe("LiveSync-owned translation catalogue", () => {
     afterEach(() => setLang("def"));
 
+    it("localises Commonlib passphrase recovery without changing the English fallback", () => {
+        const key = "SettingService.ConfigurationPassphraseCancelled";
+        setLang("ja");
+        expect(translateLiveSyncMessage(key)).toContain("保存済みの設定は保持されています");
+        setLang("def");
+        expect(translateLiveSyncMessage(key)).toBe(englishMessageTranslator(key));
+    });
+
     it("selects a translated language without delegating catalogue ownership to Commonlib", () => {
         setLang("es");
 

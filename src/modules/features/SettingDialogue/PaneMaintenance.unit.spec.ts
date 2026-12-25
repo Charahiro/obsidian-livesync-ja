@@ -10,6 +10,7 @@ vi.mock("@/common/events.ts", () => ({
     eventHub: { emitEvent: vi.fn() },
 }));
 vi.mock("@/common/translation", () => ({
+    currentLang: "def",
     $msg: (message: string) => message,
 }));
 vi.mock("@/serviceFeatures/setupObsidian/settingsReset.ts", () => ({

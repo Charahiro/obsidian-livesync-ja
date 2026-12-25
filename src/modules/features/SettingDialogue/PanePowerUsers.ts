@@ -2,7 +2,6 @@ import { type ConfigPassphraseStore } from "@vrtmrz/livesync-commonlib/compat/co
 import { LiveSyncSetting as Setting } from "./LiveSyncSetting.ts";
 import type { ObsidianLiveSyncSettingTab } from "./ObsidianLiveSyncSettingTab.ts";
 import type { PageFunctions } from "./SettingPane.ts";
-import { uiText } from "@/common/uiText";
 import { $msg } from "@/common/translation";
 
 export function panePowerUsers(
@@ -34,7 +33,7 @@ export function panePowerUsers(
         const passphrase_options: Record<ConfigPassphraseStore, string> = {
             "": $msg("Default"),
             LOCALSTORAGE: $msg("Use a custom passphrase"),
-            ASK_AT_LAUNCH: uiText("Ask an passphrase at every launch", "起動時に毎回パスフレーズを尋ねる"),
+            ASK_AT_LAUNCH: $msg("Ask a passphrase at every launch"),
         };
 
         new Setting(paneEl)

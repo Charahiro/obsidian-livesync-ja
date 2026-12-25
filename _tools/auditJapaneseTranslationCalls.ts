@@ -255,11 +255,17 @@ const commandJapaneseText = objectLiteralKeys(
     path.join(root, "src/common/commandText.ts"),
     "unkeyedJapaneseCommandText"
 );
+const commonlibJapaneseText = objectLiteralKeys(path.join(root, "src/common/translation.ts"), "commonlibJapaneseText");
+for (const key of commonlibJapaneseText) {
+    if (!(key in commonlibEnglishMessages) || english.has(key)) {
+        throw new Error(`Expected a Commonlib-only message: ${key}`);
+    }
+}
 const commonlibSettingText = commonlibSettingTextByKey();
 const untranslatedCommonlibSettingsText: string[] = [];
 for (const settingKey of commonlibSettingsRenderedInDialogue()) {
     for (const text of commonlibSettingText.get(settingKey) ?? []) {
-        if (english.has(text) || settingsJapaneseText.has(text)) continue;
+        if (english.has(text) || settingsJapaneseText.has(text) || commonlibJapaneseText.has(text)) continue;
         untranslatedCommonlibSettingsText.push(`${settingKey}: ${text}`);
     }
 }
