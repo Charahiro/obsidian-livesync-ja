@@ -14077,6 +14077,22 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         zh: "即将完成：还需要做出选择",
         "zh-tw": "大致完成：需要你做出決定",
     },
+    "Ui.SetupWizard.OutroExistingUser.FetchSyncGuidance": {
+        def: "Fetch disables **automatic synchronisation** on this device.\n\nAfter restarting, follow the Fetch prompts. Wait for the files to appear in the Vault and review them before choosing a synchronisation mode or triggers in **Sync Settings**.",
+        ja: "取得を実行すると、この端末の**自動同期**が無効になります。\n\n再起動後は案内に従って取得を進めてください。Vault にファイルが表示されるのを待って内容を確認してから、**同期設定**で同期方式や実行のタイミングを選択してください。",
+    },
+    "Ui.SetupWizard.OutroExistingUser.Next": {
+        def: "Next",
+        ja: "次へ",
+    },
+    "Ui.SetupWizard.OutroExistingUser.P2PFetchSyncGuidance": {
+        def: "Fetch disables **P2P auto-start and change announcements** on this device.\n\nAfter restarting, follow the Fetch prompts. Wait for the files to appear in the Vault and review them. Test manual synchronisation in **P2P Status** before re-enabling automatic options.",
+        ja: "取得を実行すると、この端末の **P2P の自動開始と変更通知**が無効になります。\n\n再起動後は案内に従って取得を進めてください。Vault にファイルが表示されるのを待って内容を確認し、**P2P 状態**で手動同期を試してから自動設定を再び有効にしてください。",
+    },
+    "Ui.SetupWizard.OutroExistingUser.RestartConfirmationTitle": {
+        def: "Before restarting",
+        ja: "再起動する前に",
+    },
     "Ui.SetupWizard.OutroNewP2PUser.GuidanceNotice": {
         def: "P2P has no central server copy to overwrite. This step prepares only this device; keep it online when another device fetches its initial data.",
         es: "En P2P no hay una copia en un servidor central que sobrescribir. Este paso prepara solo este dispositivo; mantenlo conectado cuando otro dispositivo obtenga sus datos iniciales.",

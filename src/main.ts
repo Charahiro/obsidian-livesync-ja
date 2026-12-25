@@ -1,4 +1,5 @@
 import { useReflectionRecoveryReview } from "./serviceFeatures/replication/reflectionRecoveryReview";
+import type { ReplicationSchedulingViews } from "./serviceFeatures/replicationScheduling";
 import { useP2PSettingsPreparation } from "@/serviceFeatures/useP2PSettingsPreparation";
 import { LOG_LEVEL_URGENT } from "octagonal-wheels/common/logger";
 import { getLanguage, Notice, Plugin, type App, type PluginManifest } from "./deps";
@@ -18,7 +19,7 @@ import { ModuleObsidianGlobalHistory } from "./modules/features/ModuleGlobalHist
 import { LocalDatabaseMaintenance } from "./features/LocalDatabaseMainte/CmdLocalDatabaseMainte.ts";
 import type { InjectableServiceHub } from "@vrtmrz/livesync-commonlib/compat/services/implements/injectable/InjectableServiceHub";
 import { ObsidianServiceHub } from "./modules/services/ObsidianServiceHub.ts";
-import { ServiceRebuilder } from "@vrtmrz/livesync-commonlib/compat/serviceModules/Rebuilder";
+import { ObsidianRebuilder } from "@/serviceModules/ObsidianRebuilder.ts";
 import { ServiceDatabaseFileAccess } from "@/serviceModules/DatabaseFileAccess.ts";
 import { ServiceFileAccessObsidian } from "@/serviceModules/ServiceFileAccessImpl.ts";
 import { StorageAccessManager } from "@vrtmrz/livesync-commonlib/compat/managers/StorageProcessingManager";
@@ -62,6 +63,12 @@ import { useDatabaseConnectionRecovery } from "./serviceFeatures/databaseConnect
 export type LiveSyncCore = LiveSyncBaseCore<ObsidianServiceContext, LiveSyncCommands>;
 export default class ObsidianLiveSyncPlugin extends Plugin {
     core: LiveSyncCore;
+    #readPendingContinuousStart?: ReplicationSchedulingViews["readPendingContinuousStart"];
+
+    /** Network failure awaiting a CouchDB LiveSync start in this Vault, if any. */
+    get pendingContinuousStart() {
+        return this.#readPendingContinuousStart?.();
+    }
 
     /**
      * Initialise service modules.
@@ -124,7 +131,7 @@ export default class ObsidianLiveSyncPlugin extends Plugin {
             storageAccess: storageAccess,
             fileReflectionProvenance: createFileReflectionProvenance(services.keyValueDB, true),
         });
-        const rebuilder = new ServiceRebuilder({
+        const rebuilder = new ObsidianRebuilder({
             path: services.path,
             events: services.context.events,
             API: services.API,
@@ -188,6 +195,7 @@ export default class ObsidianLiveSyncPlugin extends Plugin {
                 return addOns;
             },
             (core, coreFeatureViews) => {
+                this.#readPendingContinuousStart = coreFeatureViews.readPendingContinuousStart;
                 useReflectionRecoveryReview(core, coreFeatureViews.reflectionRecovery, serviceHub.context.noticeGroups);
                 //TODO Fix: useXXXX
                 const featuresInitialiser = enableI18nFeature;

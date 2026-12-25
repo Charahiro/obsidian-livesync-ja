@@ -41,17 +41,6 @@
             {uiText("Restart this device, then choose the source device when P2P Rebuild opens.", "このデバイスを再起動し、P2P再構築画面が開いたら取得元デバイスを選択してください。")}
         </Question>
     </Instruction>
-    {#if enableUnencryptedContent}
-        <PlaintextReceiptWarning />
-    {/if}
-    <UserDecisions>
-        <Decision
-            title={uiText("Restart and Select Source Device", "再起動して取得元デバイスを選択")}
-            important={true}
-            commit={() => setResult(TYPE_APPLY)}
-        />
-        <Decision title={translateMessage("No, please take me back")} commit={() => setResult(TYPE_CANCELLED)} />
-    </UserDecisions>
 {:else}
     <DialogHeader title={translateMessage("Setup Complete: Preparing to Fetch Synchronisation Data")} />
     <Guidance>
@@ -71,22 +60,16 @@
             )}
         </p>
     </Guidance>
-    <Instruction>
-        <Question
-            >{translateMessage(
-                "Please select the button below to restart and proceed to the data fetching confirmation."
-            )}</Question
-        >
-    </Instruction>
-    {#if enableUnencryptedContent}
-        <PlaintextReceiptWarning />
-    {/if}
-    <UserDecisions>
-        <Decision
-            title={translateMessage("Restart and Fetch Data")}
-            important={true}
-            commit={() => setResult(TYPE_APPLY)}
-        />
-        <Decision title={translateMessage("No, please take me back")} commit={() => setResult(TYPE_CANCELLED)} />
-    </UserDecisions>
 {/if}
+
+{#if enableUnencryptedContent}
+    <PlaintextReceiptWarning />
+{/if}
+<UserDecisions>
+    <Decision
+        title={translateMessage("Ui.SetupWizard.OutroExistingUser.Next")}
+        important={true}
+        commit={() => setResult(TYPE_APPLY)}
+    />
+    <Decision title={translateMessage("No, please take me back")} commit={() => setResult(TYPE_CANCELLED)} />
+</UserDecisions>
