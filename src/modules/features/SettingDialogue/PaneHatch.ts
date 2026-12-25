@@ -24,7 +24,7 @@ import {
     eventHub,
 } from "@/common/events.ts";
 import { HiddenFileSync } from "@/features/HiddenFileSync/CmdHiddenFileSync.ts";
-import { EVENT_REQUEST_SHOW_HISTORY } from "@/common/obsidianEvents.ts";
+import { EVENT_REQUEST_SHOW_HISTORY } from "@/modules/features/DocumentHistory/events.ts";
 import type { ObsidianLiveSyncSettingTab } from "./ObsidianLiveSyncSettingTab.ts";
 import type { PageFunctions } from "./SettingPane.ts";
 import { setButtonDestructiveState } from "./settingComponentStyles.ts";
@@ -66,11 +66,15 @@ import {
     MetadataIdentityRepairExecutions,
 } from "@/serviceFeatures/metadataIdentityRepair.ts";
 import { showDiagnosticFileLookup } from "@/serviceFeatures/diagnosticFileLookup.ts";
+import { OPEN_REFLECTION_RECOVERY_REVIEW } from "@/serviceFeatures/replication/reflectionRecoveryCommand.ts";
 
 // Upstream currently exposes these Hatch-interface messages only through its
 // English provisional list. Keep their Japanese text in this source-owned map
 // until upstream promotes each message to the catalogue.
 const hatchJapaneseText: Readonly<Record<string, string>> = {
+    "Review files which could not be reflected": "反映できなかったファイルを確認",
+    "Review files which could not be reflected into the Vault after synchronisation.": "同期後に Vault に反映できなかったファイルを確認します。",
+    "Review files": "ファイルを確認",
     "Find a file from a report pseudonym": "レポートの仮名からファイルを検索",
     "Find matching paths in this Vault and local Metadata, then prepare a follow-up report using the same pseudonyms.": "この Vault とローカルのメタデータから一致するパスを探し、同じ仮名を使った追加レポートを作成します。",
     "Find file": "ファイルを検索",
@@ -1128,6 +1132,16 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
                         Logger("done", LOG_LEVEL_NOTICE, "verify");
                         // Logger(`${i}/${files.length}\n`, LOG_LEVEL_NOTICE, "verify-processed");
                     })
+            );
+        new Setting(paneEl)
+            .setName(hatchText("Review files which could not be reflected"))
+            .setDesc(hatchText("Review files which could not be reflected into the Vault after synchronisation."))
+            .addButton((button) =>
+                button
+                    .setButtonText(hatchText("Review files"))
+                    .onClick(
+                        () => void this.core.services.UI.commands.invoke(OPEN_REFLECTION_RECOVERY_REVIEW, undefined)
+                    )
             );
         new Setting(paneEl)
             .setName(catalogueMessage("Resolve All conflicted files by the newer one"))

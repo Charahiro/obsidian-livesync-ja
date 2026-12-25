@@ -5143,6 +5143,18 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         zh: "显示日志",
         "zh-tw": "顯示日誌",
     },
+    "moduleLog.syncMode.configured": {
+        def: "Configured automatic synchronisation: ${modes}.",
+        ja: "設定された自動同期の方式：${modes}。",
+    },
+    "moduleLog.syncMode.manual": {
+        def: "Manual synchronisation only. Automatic synchronisation is disabled.",
+        ja: "手動同期のみです。自動同期は無効です。",
+    },
+    "moduleLog.syncMode.periodic": {
+        def: "Periodic",
+        ja: "定期同期",
+    },
     "moduleMigration.fix0256.buttons.checkItLater": {
         def: "Check it later",
         es: "Comprobarlo más tarde",

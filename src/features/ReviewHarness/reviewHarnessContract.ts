@@ -1,6 +1,6 @@
 import { uiText } from "@/common/uiText";
 import type { ObsidianLiveSyncSettings, SettingsMigrationState } from "@vrtmrz/livesync-commonlib/settings";
-import type { CompatibilityPause } from "@/common/databaseCompatibility.ts";
+import type { CompatibilityPause } from "@/serviceFeatures/compatibilityReview.evaluation.ts";
 import type { ReviewHarnessScenarioResult, ReviewHarnessScenarioStatus } from "./reviewHarnessTypes";
 
 export type { ReviewHarnessScenarioResult, ReviewHarnessScenarioStatus } from "./reviewHarnessTypes";
@@ -47,6 +47,30 @@ export const REVIEW_HARNESS_SCENARIOS = [
         mode: "manual",
         access: "read-only",
     },
+    {
+        id: "database-connection-loss",
+        title: "データベース接続切断の診断",
+        description:
+            "専用のテスト用データベースで接続を閉じ、ハンドルを確認し、再接続する手順を案内します。",
+        mode: "guided",
+        access: "dedicated-database-fixtures",
+    },
+    {
+        id: "database-background-events",
+        title: "データベースのバックグラウンドイベントの診断",
+        description:
+            "アプリがバックグラウンドに移り、再び前面に戻る際のデータベースイベントを専用のテスト環境で観測します。",
+        mode: "guided",
+        access: "dedicated-database-fixtures",
+    },
+    {
+        id: "database-transaction-abort",
+        title: "データベースのトランザクション中断の診断",
+        description:
+            "標準アダプターを使った一時データベースで中断イベントと読み取りの終了を観測します。Obsidian を前面に保ち、レポートをコピーしてから「Obsidian を再起動」を押してください。アプリ全体の復旧の可否は判定しません。",
+        mode: "manual",
+        access: "dedicated-database-fixtures",
+    },
 ] as const;
 
 export const REVIEW_HARNESS_SCENARIO_IDS = REVIEW_HARNESS_SCENARIOS.map(({ id }) => id);
@@ -55,6 +79,14 @@ export type ReviewHarnessScenario = (typeof REVIEW_HARNESS_SCENARIOS)[number];
 export type ReviewHarnessScenarioId = ReviewHarnessScenario["id"];
 export type ReviewHarnessScenarioMode = ReviewHarnessScenario["mode"];
 export type ReviewHarnessScenarioAccess = ReviewHarnessScenario["access"];
+
+export const REVIEW_HARNESS_AUTOMATIC_SCENARIO_IDS = [
+    "settings-lifecycle",
+] as const satisfies readonly ReviewHarnessScenarioId[];
+export const REVIEW_HARNESS_FULL_REVIEW_SCENARIO_IDS = REVIEW_HARNESS_SCENARIOS.filter(
+    ({ id }) =>
+        id !== "database-connection-loss" && id !== "database-background-events" && id !== "database-transaction-abort"
+).map(({ id }) => id);
 
 export const REVIEW_HARNESS_STATE_KEY = "review-harness-v1";
 

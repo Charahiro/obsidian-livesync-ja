@@ -1,15 +1,16 @@
 <script lang="ts">
+    import { uiText } from "@/common/uiText";
     import { onDestroy, onMount } from "svelte";
     import type { GuestDialogProps } from "@/modules/services/LiveSyncUI/svelteDialog";
     import DialogHeader from "@/modules/services/LiveSyncUI/components/DialogHeader.svelte";
+    import { Menu } from "@/deps";
     import InfoNote from "@/modules/services/LiveSyncUI/components/InfoNote.svelte";
     import { $msg as translate } from "@/common/translation";
-    import { uiText } from "@/common/uiText";
     import type {
         JoinedDeviceRow,
         JoinedDevicesDialogOptions,
         JoinedDevicesView,
-    } from "@/serviceFeatures/joinedDevicesDialogTypes";
+    } from "./types";
 
     const { setResult, getInitialData }: GuestDialogProps<"close", JoinedDevicesDialogOptions> = $props();
     let options = $state<JoinedDevicesDialogOptions>();
@@ -19,14 +20,19 @@
     let forgettingId = $state<string>();
     let statusMessage = $state("");
     let errorMessage = $state("");
+    let savingPreferenceId = $state<string>();
+    let preferenceError = $state("");
+    let deviceMenu: Menu | undefined;
     let disposed = false;
-    const busy = $derived(isRefreshing || forgettingId !== undefined);
-    const title = uiText("Joined devices", "参加端末");
+    const busy = $derived(isRefreshing || forgettingId !== undefined || savingPreferenceId !== undefined);
+    const title = translate("Joined devices");
 
     onMount(() => {
         options = getInitialData?.();
         if (!options) {
-            errorMessage = uiText("The device information could not be loaded. Close this dialogue and open Joined devices again if the remote configuration has changed.", "端末情報を読み込めませんでした。リモート設定を変更した場合は、この画面を閉じて「参加端末」を開き直してください。");
+            errorMessage = translate(
+                "The device information could not be loaded. Close this dialogue and open Joined devices again if the remote configuration has changed."
+            );
             return;
         }
         void refreshView();
@@ -34,8 +40,35 @@
 
     onDestroy(() => {
         disposed = true;
+        deviceMenu?.hide();
         options?.cancel();
     });
+
+    async function saveVersionNoticesHidden(id: string, hidden: boolean) {
+        const dialogOptions = options;
+        if (!dialogOptions || disposed || busy) {
+            return;
+        }
+        savingPreferenceId = id;
+        preferenceError = "";
+        try {
+            await dialogOptions.setVersionNoticesHidden(id, hidden);
+            if (!disposed && view) {
+                view = { ...view, devices: view.devices.map((device) =>
+                    device.id === id ? { ...device, versionNoticesHidden: hidden } : device
+                ) };
+                await refreshView();
+            }
+        } catch {
+            if (!disposed) {
+                preferenceError = uiText("The notification preference could not be saved. Try again.", "通知設定を保存できませんでした。もう一度お試しください。");
+            }
+        } finally {
+            if (!disposed) {
+                savingPreferenceId = undefined;
+            }
+        }
+    }
 
     async function refreshView(afterForget = false) {
         const dialogOptions = options;
@@ -53,15 +86,35 @@
             view = refreshedView;
         } catch {
             if (!disposed) {
-                errorMessage = uiText("The device information could not be loaded. Close this dialogue and open Joined devices again if the remote configuration has changed.", "端末情報を読み込めませんでした。リモート設定を変更した場合は、この画面を閉じて「参加端末」を開き直してください。");
+                errorMessage = translate(
+                    "The device information could not be loaded. Close this dialogue and open Joined devices again if the remote configuration has changed."
+                );
             }
         } finally {
             if (!disposed) isRefreshing = false;
         }
     }
 
+    function openDeviceMenu(event: MouseEvent, device: JoinedDeviceRow) {
+        if (disposed || busy || device.self) {
+            return;
+        }
+        deviceMenu?.hide();
+        deviceMenu = new Menu().addItem((item) => {
+            item.setTitle(uiText("Forget device record…", "端末の記録を削除…"))
+                .setIcon("trash-2")
+                .setWarning(true)
+                .onClick(() => toggleConfirmation(device));
+        });
+        const button = event.currentTarget as HTMLButtonElement;
+        const rect = button.getBoundingClientRect();
+        deviceMenu.showAtPosition({ x: rect.right, y: rect.bottom }, button.ownerDocument);
+    }
+
     function toggleConfirmation(device: JoinedDeviceRow) {
-        if (busy || device.self) return;
+        if (disposed || busy || device.self) {
+            return;
+        }
         confirmingId = confirmingId === device.id ? undefined : device.id;
         errorMessage = "";
         statusMessage = "";
@@ -80,19 +133,25 @@
             if (disposed) return;
 
             if (result === "forgotten") {
-                statusMessage = uiText("The device record was forgotten.", "端末の記録を削除しました。");
+                statusMessage = translate("The device record was forgotten.");
                 await refreshView(true);
             } else if (result === "not-found") {
-                statusMessage = uiText("The device record was already absent.", "端末の記録はすでに削除されていました。");
+                statusMessage = translate("The device record was already absent.");
                 await refreshView(true);
             } else if (result === "conflict") {
-                errorMessage = uiText("The device list changed while you were trying to forget this device. Refresh the list before trying again.", "削除しようとしている間に端末一覧が変更されました。一覧を更新してから再試行してください。");
+                errorMessage = translate(
+                    "The device list changed while you were trying to forget this device. Refresh the list before trying again."
+                );
             } else {
-                errorMessage = uiText("This remote does not support conditional updates, so the device record could not be removed.", "リモートが条件付き更新に対応していないため、端末の記録を削除できませんでした。");
+                errorMessage = translate(
+                    "This remote does not support conditional updates, so the device record could not be removed."
+                );
             }
         } catch {
             if (!disposed) {
-                errorMessage = uiText("Joined devices could not be updated. Refresh the list and try again. If the remote configuration has changed, close this dialogue and open Joined devices again.", "参加端末を更新できませんでした。一覧を更新して再試行してください。リモート設定を変更した場合は、この画面を閉じて「参加端末」を開き直してください。");
+                errorMessage = translate(
+                    "Joined devices could not be updated. Refresh the list and try again. If the remote configuration has changed, close this dialogue and open Joined devices again."
+                );
             }
         } finally {
             if (!disposed) forgettingId = undefined;
@@ -100,9 +159,9 @@
     }
 
     function formatLastConnected(timestamp: number | undefined) {
-        if (timestamp === undefined || !Number.isFinite(timestamp) || timestamp <= 0) return uiText("Not recorded", "記録なし");
+        if (timestamp === undefined || !Number.isFinite(timestamp) || timestamp <= 0) return translate("Not recorded");
         const date = new Date(timestamp);
-        if (Number.isNaN(date.getTime())) return uiText("Not recorded", "記録なし");
+        if (Number.isNaN(date.getTime())) return translate("Not recorded");
         return date.toLocaleString();
     }
 </script>
@@ -110,25 +169,36 @@
 <DialogHeader {title} />
 <div class="joined-devices-dialog">
     <p>
-        {uiText("This list shows device information recorded by the remote. It does not show whether a device is online now.", "リモートに記録された端末情報です。現在オンラインかどうかは分かりません。")}
+        {translate("This list shows device information recorded by the remote. It does not show whether a device is online now.")}
     </p>
 
     <InfoNote
         message="Synchronisation between different plug-in versions is generally safe unless the connection is explicitly blocked. However, it may be less efficient or use more storage, and P2P synchronisation may be unavailable."
     />
 
+    <p class="preference-description">
+        {uiText("Version notice choices are saved only for this Vault on this device. Compatibility checks remain enabled.", "バージョン通知の設定はこの端末のこの Vault にのみ保存されます。互換性の確認は引き続き行います。")}
+    </p>
+    {#if preferenceError}
+        <p class="error-message" role="alert">{preferenceError}</p>
+    {/if}
+
     {#if view}
         {#if !view.milestonePresent}
-            <p class="state-message">{uiText("This remote does not currently have a record of joined devices.", "現在、このリモートに参加端末の記録はありません。")}</p>
+            <p class="state-message">{translate("This remote does not currently have a record of joined devices.")}</p>
         {/if}
         {#if view.cleaned}
             <p class="state-message">
-                {uiText("This remote has been cleaned. Use the existing recovery process to join devices again as needed.", "リモートはクリーンアップ済みです。必要に応じて通常の復旧手順で端末を再び参加させてください。")}
+                {translate(
+                    "This remote has been cleaned. Use the existing recovery process to join devices again as needed."
+                )}
             </p>
         {/if}
         {#if view.locked}
             <p class="state-message">
-                {uiText("This remote is locked. Use the existing recovery process for devices that need to join again.", "リモートはロックされています。端末を再び参加させるには、通常の復旧手順に従ってください。")}
+                {translate(
+                    "This remote is locked. Use the existing recovery process for devices that need to join again."
+                )}
             </p>
         {/if}
     {/if}
@@ -140,7 +210,7 @@
         <p class="status-message" role="status">{statusMessage}</p>
     {/if}
     {#if isRefreshing && !view}
-        <p role="status">{uiText("Loading joined devices…", "参加端末を読み込んでいます…")}</p>
+        <p role="status">{translate("Loading joined devices…")}</p>
     {/if}
 
     {#if view}
@@ -157,35 +227,37 @@
                             </div>
                             <div class="device-badges">
                                 <span class="device-badge">
-                                    {device.accepted ? uiText("Accepted", "承認済み") : uiText("Not accepted", "未承認")}
+                                    {device.accepted ? translate("Accepted") : translate("Not accepted")}
                                 </span>
                                 {#if device.lockedOut}
-                                    <span class="device-badge device-badge-warning">{uiText("Locked out", "ロックアウト中")}</span>
+                                    <span class="device-badge device-badge-warning">{translate("Locked out")}</span>
                                 {/if}
                             </div>
                         </div>
 
                         {#if device.self && device.lockedOut}
                             <p class="state-message">
-                                {uiText("This device has been locked out. Use the existing recovery process to join again.", "この端末はロックアウトされています。再び参加するには、通常の復旧手順に従ってください。")}
+                                {translate(
+                                    "This device has been locked out. Use the existing recovery process to join again."
+                                )}
                             </p>
                         {/if}
 
                         <dl class="device-details">
                             <div>
-                                <dt>{uiText("Platform", "プラットフォーム")}</dt>
-                                <dd>{device.platform || uiText("Unknown platform", "プラットフォーム不明")}</dd>
+                                <dt>{translate("Platform")}</dt>
+                                <dd>{device.platform || translate("Unknown platform")}</dd>
                             </div>
                             <div>
                                 <dt>{translate("Plug-in version")}</dt>
-                                <dd>{device.pluginVersion || uiText("Not recorded", "記録なし")}</dd>
+                                <dd>{device.pluginVersion || translate("Not recorded")}</dd>
                             </div>
                             <div>
-                                <dt>{uiText("App version", "アプリのバージョン")}</dt>
-                                <dd>{device.appVersion || uiText("Not recorded", "記録なし")}</dd>
+                                <dt>{translate("App version")}</dt>
+                                <dd>{device.appVersion || translate("Not recorded")}</dd>
                             </div>
                             <div>
-                                <dt>{uiText("Last recorded", "最終接続記録")}</dt>
+                                <dt>{translate("Last recorded")}</dt>
                                 <dd>{formatLastConnected(device.lastConnected)}</dd>
                             </div>
                         </dl>
@@ -193,17 +265,21 @@
                         {#if !device.self}
                             {#if confirmingId === device.id}
                                 <div class="forget-confirmation">
-                                    <p><strong>{uiText("Forget this device record?", "この端末の記録を削除しますか？")}</strong></p>
+                                    <p><strong>{translate("Forget this device record?")}</strong></p>
                                     <p>
-                                        {uiText("This removes only this device's record from the remote.", "リモートからこの端末の記録だけを削除します。")}
+                                        {translate("This removes only this device's record from the remote.")}
                                     </p>
                                     <p>
-                                        {uiText("Forgetting the record does not delete Vault files or revoke credentials.", "記録を削除しても Vault のファイルは削除されず、認証情報も失効しません。")}
+                                        {translate(
+                                            "Forgetting the record does not delete Vault files or revoke credentials."
+                                        )}
                                     </p>
                                     <p>
                                         {view.locked
-                                            ? uiText("This remote is locked. If the device returns, use the existing recovery process to join it again.", "リモートはロックされています。この端末を再び参加させる場合は、通常の復旧手順に従ってください。")
-                                            : uiText("This remote is unlocked. A device that returns can register again.", "リモートはロックされていません。端末が再接続すると再登録できます。")}
+                                            ? translate(
+                                                  "This remote is locked. If the device returns, use the existing recovery process to join it again."
+                                              )
+                                            : translate("This remote is unlocked. A device that returns can register again.")}
                                     </p>
                                     <div class="device-actions">
                                         <button disabled={busy} onclick={() => toggleConfirmation(device)}>
@@ -214,16 +290,33 @@
                                             disabled={busy}
                                             onclick={() => void forgetDevice(device)}
                                         >
-                                            {uiText("Forget device", "端末の記録を削除")}
+                                            {uiText("Forget device record", "端末の記録を削除")}
                                         </button>
                                     </div>
                                 </div>
                             {:else}
-                                <div class="device-actions">
-                                    <button disabled={busy} onclick={() => toggleConfirmation(device)}>
-                                        {forgettingId === device.id
-                                            ? uiText("Forgetting…", "削除しています…")
-                                            : uiText("Forget device", "端末の記録を削除")}
+                                <div class="device-actions device-primary-actions">
+                                    {#if forgettingId === device.id}
+                                        <span role="status">{translate("Forgetting…")}</span>
+                                    {/if}
+                                    <button
+                                        class="version-notice-action"
+                                        disabled={busy}
+                                        onclick={() => void saveVersionNoticesHidden(device.id, !device.versionNoticesHidden)}
+                                    >
+                                        {device.versionNoticesHidden
+                                            ? uiText("Unmute version notices", "バージョン通知のミュートを解除")
+                                            : uiText("Mute version notices", "バージョン通知をミュート")}
+                                    </button>
+                                    <button
+                                        class="device-more-actions"
+                                        aria-label={translate("More actions for ${DEVICE}", { DEVICE: device.id })}
+                                        title={translate("More actions for ${DEVICE}", { DEVICE: device.id })}
+                                        aria-haspopup="menu"
+                                        disabled={busy}
+                                        onclick={(event) => openDeviceMenu(event, device)}
+                                    >
+                                        …
                                     </button>
                                 </div>
                             {/if}
@@ -232,7 +325,7 @@
                 {/each}
             </ul>
         {:else if !isRefreshing}
-            <p>{uiText("No joined devices are recorded on this remote.", "このリモートには参加端末が記録されていません。")}</p>
+            <p>{translate("No joined devices are recorded on this remote.")}</p>
         {/if}
     {/if}
 
@@ -243,6 +336,27 @@
 </div>
 
 <style>
+    .device-actions.device-primary-actions {
+        flex-wrap: nowrap;
+    }
+
+    .device-primary-actions .version-notice-action {
+        flex: 0 1 auto;
+        min-width: 0;
+        margin: 0;
+    }
+
+    .device-primary-actions .device-more-actions {
+        flex: 0 0 44px;
+        min-width: 44px;
+        margin: 0;
+        padding-inline: var(--size-4-2);
+    }
+
+    .preference-description {
+        color: var(--text-muted);
+    }
+
     .joined-devices-dialog {
         display: flex;
         flex-direction: column;

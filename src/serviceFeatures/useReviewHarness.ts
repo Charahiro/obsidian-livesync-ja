@@ -1,5 +1,6 @@
+import { runReviewHarnessDatabaseAbort } from "@/features/ReviewHarness/reviewHarnessDatabaseAbort";
 import { NEW_VAULT_SETTINGS } from "@vrtmrz/livesync-commonlib/settings";
-import { LOG_LEVEL_NOTICE } from "octagonal-wheels/common/logger";
+import { LOG_LEVEL_INFO, LOG_LEVEL_NOTICE } from "octagonal-wheels/common/logger";
 import type ObsidianLiveSyncPlugin from "@/main";
 import type { LiveSyncCore } from "@/main";
 import type { WorkspaceLeaf } from "@/deps";
@@ -19,15 +20,153 @@ import { runReviewHarnessIdBenchmark } from "@/features/ReviewHarness/reviewHarn
 import { createIdBenchmarkOperations } from "@/features/ReviewHarness/reviewHarnessIdBenchmarkRuntime";
 import { runReviewHarnessFileContentHashBenchmark } from "@/features/ReviewHarness/reviewHarnessFileContentHashBenchmark";
 import { createFileContentHashBenchmarkOperations } from "@/features/ReviewHarness/reviewHarnessFileContentHashBenchmarkRuntime";
+import {
+    ReviewHarnessDatabaseProbeController,
+    type DatabaseProbeEvent,
+} from "@/features/ReviewHarness/reviewHarnessDatabaseProbe";
+import type { DatabaseProbeStage } from "@/features/ReviewHarness/reviewHarnessDatabaseProbeTypes";
+import {
+    awaitDatabaseProbeOperation,
+    createDatabaseProbeFixture,
+    databaseProbeErrorName,
+    observeDatabaseProbeBrowserEvents,
+} from "@/features/ReviewHarness/reviewHarnessDatabaseProbeRuntime";
+import commonlibPackage from "@vrtmrz/livesync-commonlib/package.json";
+
+function createDatabaseProbe(core: LiveSyncCore): ReviewHarnessDatabaseProbeController {
+    const services = core.services;
+    const withLog = (emit: (event: DatabaseProbeEvent) => void) => (event: DatabaseProbeEvent) => {
+        const kind = event.registration ? `registration=${event.registration}` : "event=received";
+        services.API.addLog(
+            `[Review Harness: IndexedDB] ${event.source}.${event.name} stage=${event.stage ?? "baseline"} ${kind}${event.detail ? ` ${event.detail}` : ""}`,
+            LOG_LEVEL_INFO
+        );
+        emit(event);
+    };
+    return new ReviewHarnessDatabaseProbeController({
+        now: () => new Date(),
+        confirmStart: async () =>
+            services.setting.currentSettings().enableDebugTools &&
+            (await services.UI.confirm.askYesNoDialog(
+                "専用のテスト Vault を使用してください。使い捨てのローカルデータベースを作成してイベントを観測します。切断対象はテスト用の接続だけです。使用中の LiveSync データベースには読み取りのみ行います。続行しますか？",
+                { title: "レビューハーネス：IndexedDB 接続の観測", defaultOption: "No" }
+            )) === "yes",
+        createFixture: async (emit, signal) => {
+            const record = withLog(emit);
+            const { PouchDB } = await import("@vrtmrz/livesync-commonlib/compat/pouchdb/pouchdb-browser");
+            record({
+                source: "probe",
+                name: "versions",
+                detail: `Commonlib=${commonlibPackage.version}; PouchDB=${PouchDB.version}; adapter=idb; probe=1`,
+            });
+            return await createDatabaseProbeFixture({
+                factory: activeWindow.indexedDB,
+                PouchDB,
+                token: activeWindow.crypto.randomUUID(),
+                emit: record,
+                signal,
+            });
+        },
+        observeLifecycle: (emit) => {
+            const record = withLog(emit);
+            const removers = [
+                observeDatabaseProbeBrowserEvents(activeDocument, activeWindow, (event) =>
+                    record({
+                        ...event,
+                        stage:
+                            event.stage ??
+                            (event.registration || event.name === "initial-state"
+                                ? "baseline"
+                                : "background-transition"),
+                    })
+                ),
+            ];
+            for (const name of ["onSuspending", "onResuming", "onResumed", "onBeforeUnload", "onUnload"] as const) {
+                removers.push(
+                    services.appLifecycle[name].addHandler(() => {
+                        record({ source: "host", name, stage: "background-transition" });
+                        return Promise.resolve(true);
+                    })
+                );
+                record({ source: "host", name, registration: "registered", stage: "baseline" });
+            }
+            const database = services.database.localDatabaseDirect?.localDatabase;
+            if (database) {
+                for (const name of ["close", "closed"] as const) {
+                    const handler = () =>
+                        record({ source: "active-local-pouch", name, stage: "background-transition" });
+                    database.on(name, handler);
+                    removers.push(() => {
+                        database.removeListener(name, handler);
+                    });
+                    record({ source: "active-local-pouch", name, registration: "registered", stage: "baseline" });
+                }
+            }
+            record({
+                source: "active-local-native",
+                name: "close",
+                registration: "unavailable",
+                stage: "baseline",
+                detail: "The active database's native handle is not exposed; only the fixture native handle is observed.",
+            });
+            return () => {
+                for (const remove of removers) remove();
+            };
+        },
+        inspectActiveDatabase: async (signal, stage: DatabaseProbeStage) => {
+            const ready = services.database.isDatabaseReady();
+            const database = services.database.localDatabaseDirect?.localDatabase;
+            const observations = [
+                `active-local.ready=${String(ready)}`,
+                `application.ready=${String(services.appLifecycle.isReady())}`,
+            ];
+            if (!database) {
+                observations.push("active-local.info=unavailable");
+                const sampledAt = new Date().toISOString();
+                for (const detail of observations) {
+                    services.API.addLog(
+                        `[Review Harness: IndexedDB] active sample; stage=${stage}; sampledAt=${sampledAt}; ${detail}`,
+                        LOG_LEVEL_INFO
+                    );
+                }
+                return { observations, connectionFailure: false };
+            }
+            let connectionFailure = false;
+            try {
+                const info = await awaitDatabaseProbeOperation(database.info(), signal);
+                const adapter = (info as { adapter?: unknown }).adapter;
+                observations.push(
+                    `active-local.adapter=${adapter === "idb" || adapter === "indexeddb" ? adapter : "unavailable"}`
+                );
+                observations.push("active-local.info=ok");
+            } catch (error) {
+                if (signal.aborted) {
+                    throw error;
+                }
+                const name = databaseProbeErrorName(error);
+                connectionFailure = name === "InvalidStateError" || name === "UnknownError";
+                observations.push(`active-local.info=error; name=${name}`);
+            }
+            const sampledAt = new Date().toISOString();
+            for (const detail of observations) {
+                services.API.addLog(
+                    `[Review Harness: IndexedDB] active sample; stage=${stage}; sampledAt=${sampledAt}; ${detail}`,
+                    LOG_LEVEL_INFO
+                );
+            }
+            return { observations, connectionFailure };
+        },
+    });
+}
 
 async function runVaultRoundTrip(plugin: ObsidianLiveSyncPlugin): Promise<ReviewHarnessScenarioResult> {
     const vault = plugin.app.vault;
     return runReviewHarnessVaultRoundTrip({
         confirmFixtureAccess: async () =>
             (await plugin.core.services.UI.confirm.askYesNoDialog(
-                `このシナリオでは、管理対象のテスト用ツリーを1つ作成、読み取り、変更、名前変更、削除します。専用のテストVaultを使用してください。続行しますか？`,
+                "管理対象のテスト用ツリーを作成、読み取り、変更、名前変更、削除します。専用のテスト Vault を使用してください。続行しますか？",
                 {
-                    title: `レビューハーネス：Vaultテスト用ファイルへのアクセス`,
+                    title: "レビューハーネス：Vault テスト用ファイルへのアクセス",
                     defaultOption: "No",
                 }
             )) === "yes",
@@ -52,8 +191,45 @@ export function useReviewHarness(
     plugin: ObsidianLiveSyncPlugin,
     compatibilityReview: CompatibilityReviewController
 ): ReviewHarnessController {
+    const databaseProbe = createDatabaseProbe(core);
+    const runtime = createReviewHarnessRuntime(core, plugin, compatibilityReview, databaseProbe);
+    const controller = new ReviewHarnessController(runtime);
+    registerReviewHarnessLifecycle(core, controller, databaseProbe);
+    return controller;
+}
+
+/**
+ * Build the runtime adapters used by one controller. Settings, compatibility state, and host APIs are read
+ * when their operations run so the controller observes the current host state.
+ */
+function createReviewHarnessRuntime(
+    core: LiveSyncCore,
+    plugin: ObsidianLiveSyncPlugin,
+    compatibilityReview: CompatibilityReviewController,
+    databaseProbe: ReviewHarnessDatabaseProbeController
+): ReviewHarnessRuntime {
     const services = core.services;
-    const runtime: ReviewHarnessRuntime = {
+    return {
+        databaseProbe,
+        runDatabaseAbortDiagnostic: async () => {
+            const { PouchDB } = await import("@vrtmrz/livesync-commonlib/compat/pouchdb/pouchdb-browser");
+            return await runReviewHarnessDatabaseAbort({
+                factory: activeWindow.indexedDB,
+                PouchDB,
+                createToken: () => activeWindow.crypto.randomUUID(),
+                confirmStart: async () =>
+                    services.setting.currentSettings().enableDebugTools &&
+                    (await services.UI.confirm.askYesNoDialog(
+                        "使い捨てのローカルデータベースで読み取りを中断し、イベントと処理状態を記録します。終了後にレポートをコピーしてから「Obsidian を再起動」を押してください。使用中の Vault のデータベースの変更や自動再起動は行いません。続行しますか？",
+                        { title: "レビューハーネス：トランザクションの中断", defaultOption: "No" }
+                    )) === "yes",
+                logEvent: (event) =>
+                    services.API.addLog(
+                        `[Review Harness: transaction abort] ${event.source}.${event.name}: ${event.registration ?? "received"}${event.detail ? `; ${event.detail}` : ""}`,
+                        LOG_LEVEL_INFO
+                    ),
+            });
+        },
         now: () => new Date(),
         getSettings: () => services.setting.currentSettings(),
         getNewVaultSettings: () => NEW_VAULT_SETTINGS,
@@ -75,7 +251,7 @@ export function useReviewHarness(
         restart: () => services.appLifecycle.performRestart(),
         reportError: (error) => services.API.addLog(error, LOG_LEVEL_NOTICE),
         copyText: async (value) => {
-            if (!activeWindow.navigator.clipboard) throw new Error(`このデバイスではクリップボードを利用できません。`);
+            if (!activeWindow.navigator.clipboard) throw new Error("このデバイスではクリップボードを利用できません。");
             await activeWindow.navigator.clipboard.writeText(value);
         },
         getEnvironment: () => ({
@@ -89,41 +265,107 @@ export function useReviewHarness(
                     : "unavailable",
         }),
     };
-    const controller = new ReviewHarnessController(runtime);
-    let continuationConsumed = false;
-    let registered = false;
-    let openAfterLayout = false;
+}
 
-    services.appLifecycle.onSettingLoaded.addHandler(async () => {
-        if (!continuationConsumed) {
-            await controller.consumeContinuation();
-            continuationConsumed = true;
-        }
-        const snapshot = controller.snapshot();
-        openAfterLayout = snapshot.resumedRequestId !== null || snapshot.continuationError !== null;
-        if (!services.setting.currentSettings().enableDebugTools || registered) return true;
+/** State retained by the lifecycle handlers belonging to one Review Harness composition. */
+interface ReviewHarnessLifecycleContext {
+    /** Set only after continuation consumption completes, so a failed deletion can be retried. */
+    continuationConsumed: boolean;
+    /** Prevents the view and command from being registered more than once for this composition. */
+    debugUiRegistered: boolean;
+    /** Carries a restored continuation from settings-loaded to the later layout-ready stage. */
+    openAfterLayout: boolean;
+}
 
-        registered = true;
-        services.API.registerWindow(
-            VIEW_TYPE_REVIEW_HARNESS,
-            (leaf: WorkspaceLeaf) => new ReviewHarnessView(leaf, controller)
-        );
-        services.API.addCommand({
-            id: "open-review-harness",
-            name: `レビューハーネスを開く`,
-            callback: () => {
-                void services.API.showWindow(VIEW_TYPE_REVIEW_HARNESS);
-            },
-        });
+function createReviewHarnessLifecycleContext(): ReviewHarnessLifecycleContext {
+    return {
+        continuationConsumed: false,
+        debugUiRegistered: false,
+        openAfterLayout: false,
+    };
+}
+
+/**
+ * Consume the saved continuation once and remember whether layout-ready should reopen the Harness.
+ * The returned promise covers continuation reading, deletion, and restoration; a failure rejects and leaves
+ * the one-shot flag clear so a later settings-loaded invocation can retry.
+ */
+async function restoreReviewHarnessContinuation(
+    controller: ReviewHarnessController,
+    context: ReviewHarnessLifecycleContext
+): Promise<void> {
+    if (!context.continuationConsumed) {
+        await controller.consumeContinuation();
+        context.continuationConsumed = true;
+    }
+    const snapshot = controller.snapshot();
+    context.openAfterLayout = snapshot.resumedRequestId !== null || snapshot.continuationError !== null;
+}
+
+type ReviewHarnessUiApi = Pick<LiveSyncCore["services"]["API"], "registerWindow" | "addCommand" | "showWindow">;
+
+/** Register the debug-only view and command after settings have loaded. */
+function registerReviewHarnessDebugUi(
+    api: ReviewHarnessUiApi,
+    controller: ReviewHarnessController,
+    context: ReviewHarnessLifecycleContext,
+    enableDebugTools: boolean
+): void {
+    if (!enableDebugTools || context.debugUiRegistered) {
+        return;
+    }
+
+    context.debugUiRegistered = true;
+    api.registerWindow(VIEW_TYPE_REVIEW_HARNESS, (leaf: WorkspaceLeaf) => new ReviewHarnessView(leaf, controller));
+    api.addCommand({
+        id: "open-review-harness",
+        name: "レビューハーネスを開く",
+        callback: () => {
+            void api.showWindow(VIEW_TYPE_REVIEW_HARNESS);
+        },
+    });
+}
+
+/**
+ * Reopen a restored Harness only after layout is ready and debug tools are still enabled.
+ * The lifecycle promise covers this decision; the view-opening promise remains deliberately fire-and-forget.
+ */
+function openReviewHarnessAfterLayout(
+    api: ReviewHarnessUiApi,
+    context: ReviewHarnessLifecycleContext,
+    enableDebugTools: boolean
+): Promise<boolean> {
+    if (context.openAfterLayout && enableDebugTools) {
+        void api.showWindow(VIEW_TYPE_REVIEW_HARNESS);
+    }
+    return Promise.resolve(true);
+}
+
+/** Bind controller disposal and the settings/layout operations to this composition's lifecycle. */
+function registerReviewHarnessLifecycle(
+    core: LiveSyncCore,
+    controller: ReviewHarnessController,
+    databaseProbe: ReviewHarnessDatabaseProbeController
+): void {
+    const services = core.services;
+    const context = createReviewHarnessLifecycleContext();
+
+    services.appLifecycle.onUnload.addHandler(async () => {
+        await databaseProbe.dispose();
+        controller.dispose();
         return true;
     });
-
-    services.appLifecycle.onLayoutReady.addHandler(() => {
-        if (openAfterLayout && services.setting.currentSettings().enableDebugTools) {
-            void services.API.showWindow(VIEW_TYPE_REVIEW_HARNESS);
-        }
-        return Promise.resolve(true);
+    services.appLifecycle.onSettingLoaded.addHandler(async () => {
+        await restoreReviewHarnessContinuation(controller, context);
+        registerReviewHarnessDebugUi(
+            services.API,
+            controller,
+            context,
+            services.setting.currentSettings().enableDebugTools
+        );
+        return true;
     });
-
-    return controller;
+    services.appLifecycle.onLayoutReady.addHandler(() =>
+        openReviewHarnessAfterLayout(services.API, context, services.setting.currentSettings().enableDebugTools)
+    );
 }

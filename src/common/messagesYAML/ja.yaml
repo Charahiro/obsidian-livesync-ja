@@ -682,6 +682,10 @@ moduleLiveSyncMain:
 moduleLocalDatabase:
   logWaitingForReady: しばらくお待ちください...
 moduleLog:
+  syncMode:
+    configured: "設定された自動同期の方式：${modes}。"
+    manual: 手動同期のみです。自動同期は無効です。
+    periodic: 定期同期
   pathComponentTooLong: このパスには、${maxBytes} UTF-8 バイトを超えるファイル名またはフォルダー名が含まれています。一部の
     Android や Linux のファイルシステムでは正常に動作しない可能性があります。
   showLog: ログを表示

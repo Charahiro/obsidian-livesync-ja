@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { CompatibilityPause } from "@/common/databaseCompatibility.ts";
+import type { CompatibilityPause } from "./compatibilityReview.evaluation.ts";
 import {
     compatibilityReviewDetailsMarkdown,
     compatibilityReviewSummaryMarkdown,
