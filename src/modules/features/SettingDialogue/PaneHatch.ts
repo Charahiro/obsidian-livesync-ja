@@ -10,13 +10,14 @@ import {
 import { createBlob, escapeMarkdownValue, readAsBlob } from "@vrtmrz/livesync-commonlib/compat/common/utils";
 import { Logger } from "@vrtmrz/livesync-commonlib/compat/common/logger";
 import { shouldBeIgnored } from "@vrtmrz/livesync-commonlib/compat/string_and_binary/path";
-import { Menu, diff_match_patch, setIcon } from "@/deps.ts";
+import { Menu, TFile, diff_match_patch, setIcon } from "@/deps.ts";
 import { $msg as catalogueMessage } from "@/common/translation";
-import { uiTextFromMap } from "@/common/uiText";
+import { uiText, uiTextFromMap } from "@/common/uiText";
 import { Semaphore } from "octagonal-wheels/concurrency/semaphore";
 import { LiveSyncSetting as Setting } from "./LiveSyncSetting.ts";
 import {
     EVENT_ANALYSE_DB_USAGE,
+    EVENT_INSPECT_DB_INTEGRITY,
     EVENT_REQUEST_CHECK_REMOTE_SIZE,
     EVENT_REQUEST_RUN_DOCTOR,
     EVENT_REQUEST_RUN_FIX_INCOMPLETE,
@@ -62,11 +63,18 @@ import {
     executeMetadataIdentityRepair,
     MetadataIdentityRepairExecutions,
 } from "@/serviceFeatures/metadataIdentityRepair.ts";
+import { showDiagnosticFileLookup } from "@/serviceFeatures/diagnosticFileLookup.ts";
 
 // Upstream currently exposes these Hatch-interface messages only through its
 // English provisional list. Keep their Japanese text in this source-owned map
 // until upstream promotes each message to the catalogue.
 const hatchJapaneseText: Readonly<Record<string, string>> = {
+    "Find a file from a report pseudonym": "レポートの仮名からファイルを検索",
+    "Find matching paths in this Vault and local Metadata, then prepare a follow-up report using the same pseudonyms.": "この Vault とローカルのメタデータから一致するパスを探し、同じ仮名を使った追加レポートを作成します。",
+    "Find file": "ファイルを検索",
+    "Read normal-file Metadata and current conflicts locally and in CouchDB, then compare content for suspect groups. Choose original names or pseudonyms before starting.": "ローカルと CouchDB で通常ファイルのメタデータと現在の競合を調べ、確認が必要なグループの内容を比較します。開始前に元の名前と仮名のどちらを使うか選んでください。",
+    "Inspect database integrity": "データベースの整合性を検査",
+    "Inspect": "検査",
     "Copy database information for a file": "ファイルのデータベース情報をコピー",
     "Copy revision, conflict, and local chunk availability information, including document and chunk identifiers but not file contents.":
         "ファイル内容を除き、ドキュメント ID、チャンク ID、リビジョン、競合、ローカルチャンクの有無を含むデータベース情報をコピーします。",
@@ -179,7 +187,66 @@ function hatchText(key: Parameters<typeof catalogueMessage>[0], params: Record<s
 export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement, { addPanel }: PageFunctions): void {
     // const hatchWarn = this.createEl(paneEl, "div", { text: `To stop the boot up sequence for fixing problems on databases, you can put redflag.md on top of your vault (Rebooting obsidian is required).` });
     // hatchWarn.addClass("op-warn-info");
-    void addPanel(paneEl, hatchText("Setting.TroubleShooting")).then((paneEl) => {
+    void addPanel(paneEl, uiText("Reporting Tools", "レポート作成ツール")).then((paneEl) => {
+        new Setting(paneEl).setName(hatchText("Prepare the 'report' to create an issue")).addButton((button) =>
+            button
+                .setButtonText(hatchText("Copy Report to clipboard"))
+                .setCta()
+                .setDisabled(false)
+                .onClick(async () => {
+                    await this.app.commands.executeCommandById("obsidian-livesync:dump-debug-info");
+                })
+        );
+        new Setting(paneEl)
+            .setName(hatchText("Copy database information for a file"))
+            .setDesc(
+                hatchText(
+                    "Copy revision, conflict, and local chunk availability information, including document and chunk identifiers but not file contents."
+                )
+            )
+            .addButton((button) =>
+                button.setButtonText(hatchText("Choose file")).onClick(async () => {
+                    await chooseAndCopyFileDatabaseInfo(this.core);
+                })
+            );
+        new Setting(paneEl)
+            .setName(hatchText("Find a file from a report pseudonym"))
+            .setDesc(
+                hatchText(
+                    "Find matching paths in this Vault and local Metadata, then prepare a follow-up report using the same pseudonyms."
+                )
+            )
+            .addButton((button) =>
+                button.setButtonText(hatchText("Find file")).onClick(async () => {
+                    await showDiagnosticFileLookup(this.core, async (path) => {
+                        const file = this.app.vault.getAbstractFileByPath(path);
+                        if (file instanceof TFile) await this.app.workspace.getLeaf(false).openFile(file);
+                    });
+                })
+            );
+        new Setting(paneEl)
+            .setName(hatchText("Inspect database integrity"))
+            .setDesc(
+                hatchText("Read normal-file Metadata and current conflicts locally and in CouchDB, then compare content for suspect groups. Choose original names or pseudonyms before starting.")
+            )
+            .addButton((button) =>
+                button.setButtonText(hatchText("Inspect")).onClick(() => eventHub.emitEvent(EVENT_INSPECT_DB_INTEGRITY))
+            );
+        new Setting(paneEl)
+            .setName(hatchText("Analyse database usage"))
+            .setDesc(
+                hatchText(
+                    "Analyse database usage and generate a TSV report for diagnosis yourself. You can paste the generated report with any spreadsheet you like."
+                )
+            )
+            .addButton((button) =>
+                button.setButtonText(hatchText("Analyse")).onClick(() => {
+                    eventHub.emitEvent(EVENT_ANALYSE_DB_USAGE);
+                })
+            );
+    });
+
+    void addPanel(paneEl, uiText("Checks and Recovery", "確認と復旧")).then((paneEl) => {
         new Setting(paneEl)
             .setName(hatchText("Setting.TroubleShooting.Doctor"))
             .setDesc(hatchText("Setting.TroubleShooting.Doctor.Desc"))
@@ -206,40 +273,9 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
                         eventHub.emitEvent(EVENT_REQUEST_RUN_FIX_INCOMPLETE);
                     })
             );
+    });
 
-        new Setting(paneEl).setName(hatchText("Prepare the 'report' to create an issue")).addButton((button) =>
-            button
-                .setButtonText(hatchText("Copy Report to clipboard"))
-                .setCta()
-                .setDisabled(false)
-                .onClick(async () => {
-                    await this.app.commands.executeCommandById("obsidian-livesync:dump-debug-info");
-                })
-        );
-        new Setting(paneEl)
-            .setName(hatchText("Copy database information for a file"))
-            .setDesc(
-                hatchText(
-                    "Copy revision, conflict, and local chunk availability information, including document and chunk identifiers but not file contents."
-                )
-            )
-            .addButton((button) =>
-                button.setButtonText(hatchText("Choose file")).onClick(async () => {
-                    await chooseAndCopyFileDatabaseInfo(this.core);
-                })
-            );
-        new Setting(paneEl)
-            .setName(hatchText("Analyse database usage"))
-            .setDesc(
-                hatchText(
-                    "Analyse database usage and generate a TSV report for diagnosis yourself. You can paste the generated report with any spreadsheet you like."
-                )
-            )
-            .addButton((button) =>
-                button.setButtonText(hatchText("Analyse")).onClick(() => {
-                    eventHub.emitEvent(EVENT_ANALYSE_DB_USAGE);
-                })
-            );
+    void addPanel(paneEl, hatchText("Setting.TroubleShooting")).then((paneEl) => {
         new Setting(paneEl)
             .setName(hatchText("Reset notification threshold and check the remote database usage"))
             .setDesc(hatchText("Reset the remote storage size threshold and check the remote storage size again."))
