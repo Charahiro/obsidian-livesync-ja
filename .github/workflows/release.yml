@@ -81,8 +81,10 @@ jobs:
         shell: bash
         env:
           UPSTREAM_VERSION: ${{ steps.version.outputs.upstream_version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           response="$(curl --fail --silent --show-error --location --retry 3 \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
             --header 'Accept: application/vnd.github+json' \
             "https://api.github.com/repos/vrtmrz/obsidian-livesync/releases/tags/${UPSTREAM_VERSION}")"
           prerelease="$(jq -r '.prerelease' <<< "${response}")"

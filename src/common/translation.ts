@@ -64,23 +64,6 @@ export function setLang(lang: I18N_LANGS) {
     msgCache.clear();
 }
 
-// These messages belong to Commonlib. An upstream application translation takes precedence.
-const commonlibJapaneseText: Partial<Record<CommonlibMessageKey, string>> = {
-    "SettingService.ConfigurationPassphraseDeviceLocalDescription":
-        "このパスフレーズはこのデバイスだけに保存されます。保存済みの鍵がない別のデバイスで設定を復号するには、起動時に同じパスフレーズを入力してください。",
-    "SettingService.ConfigurationPassphraseTitle": "設定の暗号化用パスフレーズ",
-    "SettingService.ConfigurationPassphraseRetryTitle":
-        "設定を復号できませんでした。設定の暗号化用パスフレーズをもう一度入力してください。",
-    "SettingService.ConfigurationPassphraseCancelled":
-        "パスフレーズの入力がキャンセルされたか、入力できなかったため、起動を中止しました。保存済みの設定は保持されています。",
-    "SettingService.ConfigurationEncryptionSaveFailed":
-        "設定の暗号化方式を保存できませんでした。保存済みの設定とこのデバイスの鍵を確認してから、もう一度お試しください。",
-    "SettingService.ConfigurationPassphraseRollbackFailed":
-        "書き込みに失敗し、設定の暗号化用パスフレーズを元に戻せませんでした。保存済みの設定とこのデバイスの鍵を確認してから、もう一度お試しください。",
-    "SettingService.ConfigurationCouldNotBeDecrypted":
-        "既存の設定を復号できませんでした。設定の暗号化用の鍵は変更されていません。",
-};
-
 function _getMessage(key: string, lang: I18N_LANGS) {
     if (key.trim() == "") return key;
 
@@ -89,7 +72,6 @@ function _getMessage(key: string, lang: I18N_LANGS) {
         allMessages[key] ?? (provisionalEnglish === undefined ? undefined : ({ def: provisionalEnglish } as const));
     const resolvedLang = resolveLanguage(lang);
     if (msgs === undefined && isCommonlibMessageKey(key)) {
-        if (resolvedLang === "ja" && commonlibJapaneseText[key]) return commonlibJapaneseText[key];
         return englishMessageTranslator(key);
     }
     let msg = msgs?.[resolvedLang];
@@ -163,6 +145,6 @@ export function $msg<T extends AllMessageKeys>(
 export type LiveSyncMessageTranslator = MessageTranslator<AllMessageKeys>;
 
 export const translateLiveSyncMessage: LiveSyncMessageTranslator = (key, params) => {
-    if (!isLiveSyncMessageKey(key) && !commonlibJapaneseText[key]) return englishMessageTranslator(key, params);
+    if (!isLiveSyncMessageKey(key)) return englishMessageTranslator(key, params);
     return $msg(key, params === undefined ? undefined : { ...params });
 };

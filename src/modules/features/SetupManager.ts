@@ -373,7 +373,7 @@ export class SetupManager extends AbstractModule {
                     ),
                     [proceed, $msg("Cancel")],
                     {
-                        title: uiText("Encrypt internal file Properties", "内部ファイルのプロパティを暗号化"),
+                        title: $msg("Encrypt internal file Properties"),
                         defaultAction: $msg("Cancel"),
                     }
                 );

@@ -1,30 +1,36 @@
-export {
-    AllSettingDefault,
-    OnDialogSettingsDefault,
-    SettingInformation,
-} from "@vrtmrz/livesync-commonlib/compat/common/settingConstants";
-export type {
-    AllSettings,
-    AllSettingItemKey,
-    AllStringItemKey,
-    AllNumericItemKey,
-    AllBooleanItemKey,
-    OnDialogSettings,
-    ValueOf,
-} from "@vrtmrz/livesync-commonlib/compat/common/settingConstants";
+export { OnDialogSettingsDefault } from "@vrtmrz/livesync-commonlib/compat/common/settingConstants";
+export type { OnDialogSettings } from "@vrtmrz/livesync-commonlib/compat/common/settingConstants";
 
 import {
+    AllSettingDefault as CommonlibAllSettingDefault,
+    SettingInformation as CommonlibSettingInformation,
     getConfig as getCommonlibConfig,
     getConfName as getCommonlibConfName,
-    type AllSettingItemKey,
+    type AllSettings as CommonlibAllSettings,
+    type AllSettingItemKey as CommonlibAllSettingItemKey,
+    type AllStringItemKey as CommonlibAllStringItemKey,
+    type AllNumericItemKey as CommonlibAllNumericItemKey,
+    type AllBooleanItemKey as CommonlibAllBooleanItemKey,
 } from "@vrtmrz/livesync-commonlib/compat/common/settingConstants";
+import type { ConfigurationItem } from "@vrtmrz/livesync-commonlib/compat/common/types";
 import type { MessageTranslator } from "@vrtmrz/livesync-commonlib/context";
 import { currentLang, translateLiveSyncMessage } from "@/common/translation";
+import {
+    DEFAULT_SYNC_GUARD_SETTINGS,
+    isSyncGuardSettingKey,
+    type SyncGuardSettingKey,
+    type SyncGuardSettings,
+} from "@/modules/services/ObsidianSettingService";
 
 // These labels are written directly in upstream's settings implementation rather
 // than being message-catalogue keys. Keep their Japanese wording in source: when
 // upstream assigns a catalogue key, this entry must be removed in favour of it.
 const unkeyedJapaneseSettingsText: Readonly<Record<string, string>> = {
+    "Enable SyncGuard": "SyncGuard を有効にする",
+    "Enable device-local SyncGuard protection during synchronisation.": "同期中にこの端末の作業画面を SyncGuard で保護します。",
+    "SyncGuard minimum files": "SyncGuard が作動する最小ファイル数",
+    "Minimum number of Vault files required for SyncGuard protection to apply.":
+        "SyncGuard による保護を開始するために必要な Vault 内のファイル数の下限です。",
     "Strict content check on startup": "起動時に内容を厳密に検査する",
     "Compare file contents even when modification time and size match. This can slow startup in large vaults.":
         "更新日時とサイズが一致するファイルも内容を照合します。大きな Vault では起動に時間がかかる場合があります。",
@@ -41,8 +47,6 @@ const unkeyedJapaneseSettingsText: Readonly<Record<string, string>> = {
     Password: "パスワード",
     "Database Name": "データベース名",
     Passphrase: "パスフレーズ",
-    "Encryption passphrase. If changed, you should overwrite the server's database with the new (encrypted) files.":
-        "暗号化用のパスフレーズです。変更した場合は、新しい（暗号化済みの）ファイルでサーバーのデータベースを上書きしてください。",
     "Display Language": "表示言語",
     'Not all messages have been translated. And, please revert to "Default" when reporting errors.':
         "すべてのメッセージが翻訳されているわけではありません。問題を報告する際は「既定」に戻してください。",
@@ -67,20 +71,9 @@ const unkeyedJapaneseSettingsText: Readonly<Record<string, string>> = {
     "Enable advanced features": "高度な機能を有効化",
     "Enable poweruser features": "パワーユーザー向け機能を有効化",
     "Enable edge case treatment features": "例外的な状況向け機能を有効化",
-    "Keep replication active in the background": "バックグラウンドで同期を維持",
-    "Desktop only; uses more battery and network.": "デスクトップのみ。バッテリーとネットワークをより多く使用します。",
-    "Allow sleep during synchronisation": "同期中のスリープを許可",
-    "Allow the operating system to sleep while finite synchronisation operations are in progress.":
-        "有限の同期処理の実行中に、オペレーティングシステムのスリープを許可します。",
-    "Allow sleep during synchronisation on the desktop": "デスクトップで同期中のスリープを許可",
-    "Desktop only. Allow sleep on this device even when the general option is disabled.":
-        "デスクトップのみ。全般の設定が無効でも、このデバイスでのスリープを許可します。",
     "Memory cache": "メモリーキャッシュ",
     "Memory cache size (by total items)": "メモリーキャッシュのサイズ（項目数）",
     "Local Database Tweak": "ローカルデータベースの調整",
-    "Chunk Splitter": "チャンク分割方式",
-    "Now we can choose how to split the chunks; V3 is the most efficient. If you have troubled, please make this Default or Legacy.":
-        "チャンクの分割方式を選べます。V3 が最も効率的です。問題が起きる場合は「既定」または「Legacy」にしてください。",
     "Enhance chunk size": "チャンクサイズを拡張",
     "Transfer Tweak": "転送の調整",
     "Fetch chunks on demand": "必要に応じてチャンクを取得",
@@ -88,21 +81,11 @@ const unkeyedJapaneseSettingsText: Readonly<Record<string, string>> = {
         "有効にすると、LiveSync はチャンクをローカルへ複製せず必要に応じてオンラインから直接読み込みます。カスタムチャンクサイズを大きくすることを推奨します。",
     "Batch size of on-demand fetching": "オンデマンド取得のバッチサイズ",
     "The delay for consecutive on-demand fetches": "連続したオンデマンド取得の間隔",
-    "Use Only Local Chunks": "ローカルのチャンクだけを使用",
-    "If enabled, the plugin will not attempt to connect to the remote database even if the chunk was not found locally.":
-        "有効にすると、ローカルでチャンクが見つからない場合でも、プラグインはリモートデータベースへ接続しません。",
-    "Auto-accept compatible tweak mismatches": "互換性のある調整値の不一致を自動承認",
-    "Automatically accepts mismatches that are compatible but potentially lossy by comparing tweak modification times.":
-        "調整値の更新時刻を比較し、互換性はあるものの情報を失う可能性がある不一致を自動承認します。",
     "Remote Database Tweak": "リモートデータベースの調整",
     "Enable compression": "圧縮を有効化",
     "Data Compression": "データ圧縮",
-    "xxhash64 is the current default.": "xxhash64 が現在の既定値です。",
     Selector: "選択ルール",
     "Customisation sync": "カスタマイズ同期",
-    "Enable per-file customization sync": "ファイル単位のカスタマイズ同期を有効にする",
-    "If enabled, efficient per-file customization sync will be used. A minor migration is required when enabling this feature, and all devices must be updated to v0.23.18. Enabling this feature will result in losing compatibility with older versions.":
-        "有効にすると、効率的なファイル単位のカスタマイズ同期を使用します。有効化時には小規模な移行が必要で、すべてのデバイスを v0.23.18 以降へ更新する必要があります。有効にすると、古いバージョンとの互換性は失われます。",
     Hatch: "緊急対応",
     Advanced: "高度な設定",
     "Power users": "パワーユーザー",
@@ -132,9 +115,6 @@ const unkeyedJapaneseSettingsText: Readonly<Record<string, string>> = {
     "Passphrase of sensitive configuration items": "機微な設定項目のパスフレーズ",
     "Use a custom passphrase": "カスタムパスフレーズを使用",
     Developer: "開発者向け",
-    "Enable Developers' Debug Tools (If available).": "開発者向けデバッグツールを有効にする（利用可能な場合）",
-    "While enabled, it causes very performance impact but debugging replication testing and other features will be enabled. Please disable this if you have not read the source code. Requires restart of Obsidian. Sometimes there is no implementation.":
-        "有効にすると性能への影響は大きくなりますが、レプリケーションテスト用のデバッグ機能などを利用できます。ソースコードを確認していない場合は有効にしないでください。Obsidian の再起動が必要です。実装されていない場合もあります。",
     "E2EE Configuration": "エンドツーエンド暗号化の設定",
     "Configure E2EE": "エンドツーエンド暗号化を設定",
     Configure: "設定",
@@ -164,15 +144,6 @@ const unkeyedJapaneseSettingsText: Readonly<Record<string, string>> = {
     "Edge case addressing (Behaviour)": "例外的な状況への対応（動作）",
     "Edge case addressing (Processing)": "例外的な状況への対応（処理）",
     Remediation: "対処",
-    "End-to-End Encryption Algorithm": "エンドツーエンド暗号化アルゴリズム",
-    "Please use V2, V1 is deprecated and will be removed in the future, It was not a very appropriate algorithm. Only for compatibility V1 is kept.":
-        "V2 を使用してください。V1 は非推奨で、将来削除されます。適切なアルゴリズムではなかったため、互換性のためだけに V1 を残しています。",
-    "Process files even if seems to be corrupted": "破損しているように見えるファイルも処理する",
-    "You can enable this setting to process the files with size mismatches, these files can be created by some APIs or integrations.":
-        "この設定を有効にすると、サイズが一致しないファイルも処理します。このようなファイルは、一部の API や統合によって作成されることがあります。",
-    "Maximum file modification time for reflected file events": "反映するファイルイベントの最大更新時刻",
-    "Files with modification times greater than this value (in seconds since the Unix epoch) will not have their events reflected. Set to 0 to disable this limit.":
-        "更新時刻がこの値（Unix エポックからの秒数）より大きいファイルは、そのイベントを反映しません。0 に設定するとこの上限を無効にします。",
     "Database Adapter": "データベースアダプター",
     "Select the database adapter to use. ": "使用するデータベースアダプターを選択します。",
     "Switch to IndexedDB": "IndexedDB に切り替え",
@@ -248,6 +219,30 @@ export function localiseUnkeyedSettingsText(text: string): string {
     return unkeyedJapaneseSettingsText[text] ?? text;
 }
 
+export type AllSettings = Omit<CommonlibAllSettings, SyncGuardSettingKey> & SyncGuardSettings;
+export type AllStringItemKey = CommonlibAllStringItemKey;
+export type AllNumericItemKey = Exclude<CommonlibAllNumericItemKey, SyncGuardSettingKey> | "syncGuardMinimumFiles";
+export type AllBooleanItemKey = Exclude<CommonlibAllBooleanItemKey, SyncGuardSettingKey> | "syncGuardEnabled";
+export type AllSettingItemKey = Exclude<CommonlibAllSettingItemKey, SyncGuardSettingKey> | SyncGuardSettingKey;
+export type ValueOf<T extends AllSettingItemKey> = AllSettings[T];
+
+const syncGuardSettingInformation: Record<SyncGuardSettingKey, ConfigurationItem> = {
+    syncGuardEnabled: {
+        name: "Enable SyncGuard",
+        desc: "Enable device-local SyncGuard protection during synchronisation.",
+    },
+    syncGuardMinimumFiles: {
+        name: "SyncGuard minimum files",
+        desc: "Minimum number of Vault files required for SyncGuard protection to apply.",
+    },
+};
+
+export const AllSettingDefault = { ...CommonlibAllSettingDefault, ...DEFAULT_SYNC_GUARD_SETTINGS };
+export const SettingInformation: Partial<Record<AllSettingItemKey, ConfigurationItem>> = {
+    ...CommonlibSettingInformation,
+    ...syncGuardSettingInformation,
+};
+
 // Commonlib defaults `translate` to its English-only translator, so every caller which omits
 // it silently renders English regardless of `displayLanguage`. Default it to the LiveSync
 // catalogue instead, and re-export these wrappers under the original names so that no call
@@ -255,10 +250,19 @@ export function localiseUnkeyedSettingsText(text: string): string {
 
 /** `getConfig` with the LiveSync catalogue applied by default. */
 export function getConfig(key: AllSettingItemKey, translate: MessageTranslator = translateLiveSyncMessage) {
+    if (isSyncGuardSettingKey(key)) {
+        const config = syncGuardSettingInformation[key];
+        return {
+            ...config,
+            name: localiseUnkeyedSettingsText(config.name),
+            desc: config.desc && localiseUnkeyedSettingsText(config.desc),
+        };
+    }
     return getCommonlibConfig(key, (text, variables) => localiseUnkeyedSettingsText(translate(text, variables)));
 }
 
 /** `getConfName` with the LiveSync catalogue applied by default. See `getConfig`. */
 export function getConfName(key: AllSettingItemKey, translate: MessageTranslator = translateLiveSyncMessage) {
+    if (isSyncGuardSettingKey(key)) return localiseUnkeyedSettingsText(syncGuardSettingInformation[key].name);
     return getCommonlibConfName(key, (text, variables) => localiseUnkeyedSettingsText(translate(text, variables)));
 }

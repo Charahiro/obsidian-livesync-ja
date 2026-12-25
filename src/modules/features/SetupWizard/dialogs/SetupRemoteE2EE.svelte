@@ -346,7 +346,7 @@
         <InfoNote error visible={idDerivationError !== ""}>{idDerivationError}</InfoNote>
     {/if}
 
-    <InputRow label={uiText("Encrypt internal file Properties", "内部ファイルのプロパティを暗号化")}>
+    <InputRow label={translateMessage("Encrypt internal file Properties")}>
         <input
             type="checkbox"
             bind:checked={encryptionSettings.encryptInternalMetadata}
