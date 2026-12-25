@@ -27,6 +27,8 @@ import {
 // than being message-catalogue keys. Keep their Japanese wording in source: when
 // upstream assigns a catalogue key, this entry must be removed in favour of it.
 const unkeyedJapaneseSettingsText: Readonly<Record<string, string>> = {
+    "Comma-separated filenames using `.gitignore` rules, such as `.gitignore, .obsidianignore`.":
+        "`.gitignore` の規則を使うファイル名をカンマ区切りで指定します（例：`.gitignore, .obsidianignore`）。",
     "File identity": "ファイルの識別",
     "Use headers only for HTTP cache control (compatibility)": "HTTP キャッシュ制御にヘッダーのみを使用する（互換性）",
     "Remove the query parameter used to invalidate cached responses (the same URL behaviour as in 1.0.44 and earlier). Enable only if your CouchDB server or proxy rejects the additional cache query parameter. Older cached encrypted responses may then be reused after a remote Rebuild.":
@@ -60,9 +62,6 @@ const unkeyedJapaneseSettingsText: Readonly<Record<string, string>> = {
     "Network warning style": "ネットワーク警告の表示方法",
     "How to display network errors when the sync server is unreachable.":
         "同期サーバーに接続できない場合のネットワークエラー表示方法です。",
-    "Show full banner": "バナーをすべて表示",
-    "Show icon only": "アイコンのみ表示",
-    "Hide completely": "完全に非表示",
     "Show only notifications": "通知のみ表示",
     "Disables logging, only shows notifications. Please disable if you report an issue.":
         "ログを無効にして通知だけを表示します。問題を報告する場合は無効にしてください。",
@@ -71,11 +70,8 @@ const unkeyedJapaneseSettingsText: Readonly<Record<string, string>> = {
     "Enable advanced features": "高度な機能を有効化",
     "Enable poweruser features": "パワーユーザー向け機能を有効化",
     "Enable edge case treatment features": "例外的な状況向け機能を有効化",
-    "Memory cache": "メモリーキャッシュ",
     "Memory cache size (by total items)": "メモリーキャッシュのサイズ（項目数）",
-    "Local Database Tweak": "ローカルデータベースの調整",
     "Enhance chunk size": "チャンクサイズを拡張",
-    "Transfer Tweak": "転送の調整",
     "Fetch chunks on demand": "必要に応じてチャンクを取得",
     "(ex. Read chunks online) If this option is enabled, LiveSync reads chunks online directly instead of replicating them locally. Increasing Custom chunk size is recommended.":
         "有効にすると、LiveSync はチャンクをローカルへ複製せず必要に応じてオンラインから直接読み込みます。カスタムチャンクサイズを大きくすることを推奨します。",
@@ -204,7 +200,6 @@ const unkeyedJapaneseSettingsText: Readonly<Record<string, string>> = {
         "Self-hosted LiveSync をリセットまたはアンインストールするため、ローカルデータベースを削除",
     "I've made a backup, mark this device 'resolved'": "バックアップを作成しました。このデバイスを「解決済み」にする",
     "I'm ready, unlock the database": "準備ができました。データベースのロックを解除",
-    "No limit configured": "上限は設定されていません",
     "The remote database is locked for synchronization to prevent vault corruption because this device isn't marked as 'resolved'. Please backup your vault, reset the local database, and select 'Mark this device as resolved'. This warning will persist until the device is confirmed as resolved by replication.":
         "このデバイスが「解決済み」とマークされていないため、Vault の破損を防ぐ目的でリモートデータベースは同期用にロックされています。Vault をバックアップし、ローカルデータベースをリセットしてから「このデバイスを解決済みにする」を選択してください。複製によって解決済みと確認されるまで、この警告は表示され続けます。",
     "To prevent unwanted vault corruption, the remote database has been locked for synchronization. (This device is marked 'resolved') When all your devices are marked 'resolved', unlock the database. This warning kept showing until confirming the device is resolved by the replication":
@@ -215,7 +210,6 @@ const unkeyedJapaneseSettingsText: Readonly<Record<string, string>> = {
 export function localiseUnkeyedSettingsText(text: string): string {
     if (currentLang !== "ja") return text;
     if (text.startsWith("Current adapter: ")) return `現在のアダプター: ${text.slice("Current adapter: ".length)}`;
-    if (text.startsWith("Limit: ")) return `上限: ${text.slice("Limit: ".length)}`;
     return unkeyedJapaneseSettingsText[text] ?? text;
 }
 

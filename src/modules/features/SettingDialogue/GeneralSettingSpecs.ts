@@ -43,9 +43,9 @@ export function createGeneralSettingSpecGroups({
                     control: {
                         type: "dropdown",
                         options: () => ({
-                            [NetworkWarningStyles.BANNER]: localiseUnkeyedSettingsText("Show full banner"),
-                            [NetworkWarningStyles.ICON]: localiseUnkeyedSettingsText("Show icon only"),
-                            [NetworkWarningStyles.HIDDEN]: localiseUnkeyedSettingsText("Hide completely"),
+                            [NetworkWarningStyles.BANNER]: $msg("Show full banner"),
+                            [NetworkWarningStyles.ICON]: $msg("Show icon only"),
+                            [NetworkWarningStyles.HIDDEN]: $msg("Hide completely"),
                         }),
                     },
                 },

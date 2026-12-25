@@ -1,3 +1,4 @@
+import { $msg } from "@/common/translation";
 import { ChunkAlgorithmNames } from "@vrtmrz/livesync-commonlib/compat/common/types";
 import type { SettingSpecGroup } from "./SettingSpec.ts";
 import { localiseUnkeyedSettingsText } from "./settingConstants.ts";
@@ -12,11 +13,11 @@ export function createAdvancedSettingSpecGroups({
 }: AdvancedSettingSpecContext): readonly SettingSpecGroup[] {
     return [
         {
-            heading: localiseUnkeyedSettingsText("Memory cache"),
+            heading: $msg("Memory cache"),
             items: [{ key: "hashCacheMaxCount", control: { type: "number", min: 10 } }],
         },
         {
-            heading: localiseUnkeyedSettingsText("Local Database Tweak"),
+            heading: $msg("Local Database Tweak"),
             items: [
                 {
                     key: "chunkSplitterVersion",
@@ -27,7 +28,7 @@ export function createAdvancedSettingSpecGroups({
             ],
         },
         {
-            heading: localiseUnkeyedSettingsText("Transfer Tweak"),
+            heading: $msg("Transfer Tweak"),
             items: [
                 { key: "readChunksOnline", control: { type: "toggle" }, visible: isCouchDB },
                 { key: "useOnlyLocalChunk", control: { type: "toggle" }, visible: isCouchDB },
