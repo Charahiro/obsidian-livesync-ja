@@ -20,6 +20,47 @@ Since Self-hosted LiveSync 1.0, Commonlib is installed as the
 `@vrtmrz/livesync-commonlib` package. The old `src/lib` Git submodule is not
 part of this repository and must not be restored.
 
+## Windows automation
+
+Before the first npm command in each Windows automation shell, select the
+installed Node.js version. A sandbox may redirect `LOCALAPPDATA` and cause
+mise to try to download an already installed version.
+
+```powershell
+$miseData = Join-Path $env:USERPROFILE 'AppData\Local\mise'
+if (Test-Path (Join-Path $miseData 'installs\node')) {
+    $env:MISE_DATA_DIR = $miseData
+    $nodeDir = mise.exe where node
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot locate the configured Node.js installation.' }
+    $env:Path = "$nodeDir;$env:Path"
+}
+node --version
+npm.cmd --version
+```
+
+For 1.0.34 and subsequent changes to settings import, export, or persistence,
+run the real Markdown round trip after the production build. Use a separate
+shell for this step. Leave any running personal Obsidian session alone.
+
+```powershell
+if (Get-Process -Name Obsidian -ErrorAction SilentlyContinue) {
+    throw 'An Obsidian session is already open. Defer the isolated test.'
+}
+$scratch = Join-Path (Get-Location) ('_testdata\ja-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $scratch | Out-Null
+$env:TEMP = $env:TMP = $scratch
+$env:E2E_OBSIDIAN_DIAGNOSTICS_DIR = Join-Path $scratch 'report'
+npm.cmd run test:e2e:obsidian:setting-markdown-roundtrip
+if ($LASTEXITCODE -ne 0) { throw 'The settings round trip failed.' }
+```
+
+The test uses the official `Obsidian.com` beside `Obsidian.exe` on Windows
+unless `OBSIDIAN_CLI` is set. It checks the temporary Vault path before each
+CLI operation, passes large fixtures as JSON outside the Vault, and allows
+settings to finish loading after restart. Check both credential modes in
+`report/setting-markdown-roundtrip.json` against the current `main.js` hash.
+Do not use an earlier report for a different build.
+
 ## Localisation policy
 
 ### Upstream is authoritative
@@ -288,9 +329,21 @@ validation without requesting another approval:
 git switch ja-localization
 git merge --ff-only codex/ja-<version>-integration
 git push origin ja-localization
+```
+
+Wait for every job of the branch's `unit-ci` run to succeed at the pushed
+SHA. If resuming after a branch push, verify the merge parents, release notes,
+tree, and CI for that SHA before tagging it. Do not merge the same release twice.
+
+```powershell
 git tag ja-<version>
 git push origin ja-<version>
 ```
+
+Before processing another version, verify the tag, SHA, run ID, all
+`verify` jobs, and the `release` job. Check that the published release matches
+the upstream pre-release flag and includes non-empty `main.js`, `manifest.json`,
+`styles.css`, and ZIP assets.
 
 Do not create or push a release tag until the release notes and tagged commit
 are final.
