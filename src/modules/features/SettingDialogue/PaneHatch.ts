@@ -23,6 +23,8 @@ import {
     EVENT_REQUEST_RUN_FIX_INCOMPLETE,
     eventHub,
 } from "@/common/events.ts";
+import { listLegacyInlineFiles } from "@/serviceFeatures/legacyInlineConversion";
+import { EVENT_CONVERT_LEGACY_INLINE } from "@/serviceFeatures/legacyInlineEvents";
 import { HiddenFileSync } from "@/features/HiddenFileSync/CmdHiddenFileSync.ts";
 import { EVENT_REQUEST_SHOW_HISTORY } from "@/modules/features/DocumentHistory/events.ts";
 import type { ObsidianLiveSyncSettingTab } from "./ObsidianLiveSyncSettingTab.ts";
@@ -696,6 +698,7 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
 
             const addRevision = (revision: FileRepairRevision) => {
                 const { metadata } = revision;
+                if (metadata.storageLayout === "legacy-inline") return;
                 const revisionEl = this.createEl(card, "div", { cls: "sls-repair-revision" });
                 const revisionHeader = this.createEl(revisionEl, "div", {
                     cls: "sls-repair-header",
@@ -1079,6 +1082,30 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
                         resultArea.replaceChildren();
                         Logger("Start inspecting file/database state", LOG_LEVEL_NOTICE, "verify");
                         this.core.localDatabase.clearCaches();
+                        const { context, database } = this.services;
+                        const legacy = await listLegacyInlineFiles({
+                            services: { context, database },
+                            serviceModules: {},
+                        }).catch((error: unknown) => {
+                            Logger(catalogueMessage("LegacyInline.ListFailed"), LOG_LEVEL_NOTICE);
+                            Logger(error, LOG_LEVEL_VERBOSE);
+                            return [] as const;
+                        });
+                        for (const target of legacy) {
+                            const row = new Setting(resultArea).setName(target.path).setDesc(target.revision);
+                            row.addButton((button) =>
+                                button.setButtonText(catalogueMessage("LegacyInline.Convert")).onClick(() => {
+                                    button.setDisabled(true);
+                                    button.setButtonText(catalogueMessage("LegacyInline.Requested"));
+                                    row.setDesc(
+                                        `${target.revision} — ${catalogueMessage("LegacyInline.InspectAgain", {
+                                            ACTION: hatchText("Begin inspection"),
+                                        })}`
+                                    );
+                                    this.services.context.events.emitEvent(EVENT_CONVERT_LEGACY_INLINE, target);
+                                })
+                            );
+                        }
                         const identityEntries = await inspectMetadataDocumentIdentities(this.core);
                         const handleFilenameCaseSensitive = this.core.settings.handleFilenameCaseSensitive;
                         const unresolvedIdentity = selectUnresolvedMetadataIdentityEntries(

@@ -12,6 +12,61 @@ Earlier releases remain available in the 1.0 release history, the 1.0 preview hi
 
 ## Unreleased
 
+## 1.0.57
+
+18th December, 2026
+
+### Fixed
+
+- Notes moved with another tool are less likely to reappear at their old paths after a restart. ([#1424](https://github.com/vrtmrz/obsidian-livesync/issues/1424))
+    - Self-hosted LiveSync now picks up moves and deletions that Obsidian reports while the plug-in is reading the note.
+    - Copies that have already reappeared stay in the Vault.
+
+- A completed or cancelled Rebuild no longer prompts us to repeat it after a restart. ([#1434](https://github.com/vrtmrz/obsidian-livesync/issues/1434))
+    - When Obsidian's trash setting was `null`, the file that scheduled the Rebuild could remain in the Vault.
+    - If a Rebuild or Fetch flag remains, the plug-in names the file and stops before announcing completion or restarting.
+
+### Improved
+
+- We can now prevent accidental mass deletions when a Vault is only partly available. ([Commonlib #78](https://github.com/vrtmrz/livesync-commonlib/issues/78), [PR #1428](https://github.com/vrtmrz/obsidian-livesync/pull/1428))
+    - If too many files are missing at start-up, the plug-in asks before recording them as deleted.
+        - The limit is ten files or 10% of tracked files rounded up, whichever is greater. At or below the limit, the scan can still record deletions without asking.
+    - If a backup is still being restored or a shared folder is unavailable, choose **Keep Self-hosted LiveSync stopped**.
+    - If we deleted, moved, or renamed the files on purpose, choose **Record the deletions this once**.
+        - The list shows up to 1,000 paths. **Confirmation covers all missing files, including those not shown.**
+
+- More robust handling of conflicting edits
+    - We can review each version in Document History and choose **Save revision copy** from the **…** menu before resolving the conflict.
+    - If a deleted revision still holds the note, **Restore retained content** brings it back. The note synchronises without an extra edit.
+    - Moving or deleting a note preserves edits received from other devices but not yet written to the Vault.
+    - Hidden File Sync refreshes an open JSON comparison when we edit the same file locally.
+
+- We can now connect to CouchDB through an authenticating proxy without saving a username or password. ([#1416](https://github.com/vrtmrz/obsidian-livesync/issues/1416))
+    - Leave both **Username** and **Password** blank and keep **Use JWT Authentication** off.
+    - Setup asks before connecting. The plug-in still sends any custom `Authorization` header.
+
+- More settings and recovery instructions are available in Simplified Chinese. ([PR #1421](https://github.com/vrtmrz/obsidian-livesync/pull/1421))
+    - These include the Object Storage prefix check and the options for recovering missed changes.
+
+### Sunset
+
+- If Self-hosted LiveSync finds a file in the original inline format, we should convert it manually.
+    - Normal synchronisation now skips these files.
+    - Choose **Convert old file format** in the notice, or run **Select an old-format file to convert** from the command palette.
+
+### CLI
+
+- `daemon` and `mirror` now stop before recording a large number of deletions at start-up. ([Commonlib #78](https://github.com/vrtmrz/livesync-commonlib/issues/78), [PR #1428](https://github.com/vrtmrz/obsidian-livesync/pull/1428))
+    - Above the same limit as in Obsidian, the command exits with code `1` and lists the first ten paths on standard error. `--verbose` lists them all.
+        - Even with `--verbose`, a retry can record deletions if the count falls to the limit or below.
+    - For intentional deletions, add `--ignore-offline-deletion-limit` for that run only.
+        - This includes files that have gone missing since we checked. Keep the option out of unattended scripts and services.
+
+### Acknowledgements
+
+- Thank you, @MinsehKim, for helping prevent accidental deletions in the plug-in and CLI. ([Commonlib #78](https://github.com/vrtmrz/livesync-commonlib/issues/78), [Commonlib PR #253](https://github.com/vrtmrz/livesync-commonlib/pull/253), [PR #1428](https://github.com/vrtmrz/obsidian-livesync/pull/1428))
+- Thank you, @zeshuochen, for updating the Simplified Chinese translation. ([PR #1421](https://github.com/vrtmrz/obsidian-livesync/pull/1421))
+
 ## 1.0.56
 
 14th December, 2026
@@ -203,47 +258,3 @@ Parts of the plug-in had grown rather haphazardly over time. We have gradually b
 ### Acknowledgements
 
 - Thank you, @caioniehues, for the Fly.io deployment fix.
-
-## 1.0.52
-
-22nd November, 2026
-
-There were a few hiccups with this release. On several occasions, I considered putting Hidden File Sync on hold again, but as the issues have become clearer, I think we have managed to get it into a presentable state for now.
-
-### Fixed
-
-- Automatic recovery of waiting files after an offline CouchDB start ([PR #1374](https://github.com/vrtmrz/obsidian-livesync/pull/1374), [#1224](https://github.com/vrtmrz/obsidian-livesync/issues/1224))
-    - After a confirmed connection failure at start-up, CouchDB LiveSync retries once when the device comes back online with the Vault in the foreground.
-    - A successful initial pull lets files marked **Waiting** retrieve their content and reach the Vault.
-
-- Separate appearance settings on devices using Hidden File Sync ([PR #1375](https://github.com/vrtmrz/obsidian-livesync/pull/1375), [#825](https://github.com/vrtmrz/obsidian-livesync/issues/825))
-    - A **Selective** `appearance.json` lets us use dark mode on one device and light mode on another while other hidden files synchronise.
-    - When both features are enabled, Customisation Sync handles **Selective** (the default) and **Flagged Selective** items, even if their saved file lists are empty or out of date.
-    - **Ignore** excludes the item from both features. **Automatic** follows Hidden File Sync's target and ignore patterns, with a Notice if those patterns exclude any of the item's files.
-    - With Customisation Sync disabled, Hidden File Sync selects files using its own patterns.
-
-### Improved
-
-- Resuming the intended sync mode after the first Fetch ([PR #1369](https://github.com/vrtmrz/obsidian-livesync/pull/1369), [#1367](https://github.com/vrtmrz/obsidian-livesync/issues/1367))
-    - When we add a device with a Setup URI, **Before restarting** tells us which automatic synchronisation options Fetch leaves disabled.
-    - After reviewing the Vault and any conflicts, restore the intended mode or triggers under **Sync Settings** → **Synchronization Method** for CouchDB or Object Storage.
-    - For P2P, verify a manual synchronisation before restoring automatic options.
-
-- Recovery from a CouchDB Fetch blocked by unsupported encryption ([PR #1370](https://github.com/vrtmrz/obsidian-livesync/pull/1370), [#1365](https://github.com/vrtmrz/obsidian-livesync/issues/1365))
-    - In Obsidian, select **View recovery steps** when Standard or Fast Fetch stops. The CLI gives the reason and steps in its regular error output.
-    - Please confirm that another device has a complete Vault, back up the Vaults and the remote database, and rebuild the remote from that device.
-    - Retry Fetch on the receiving device after Rebuild.
-
-- Clearer synchronisation status while waiting for files to appear ([PR #1374](https://github.com/vrtmrz/obsidian-livesync/pull/1374), [#1224](https://github.com/vrtmrz/obsidian-livesync/issues/1224))
-    - The status bar and editor overlay distinguish a connection yet to open (`⚓`), a closed session (`⏹`), and a completed finite transfer (`✅`).
-    - CouchDB and P2P count down to `(0)` as each direction catches up to the source's sequence at the start of the transfer.
-    - Files may still be written to the Vault after the transfer completes.
-    - On narrow panes, the editor overlay wraps between items.
-
-- Stability improvements for large-file synchronisation on devices with limited memory ([Commonlib 0.7.0 release notes](https://github.com/vrtmrz/livesync-commonlib/releases/tag/0.7.0))
-    - V3 Rabin-Karp reduces memory pressure when preparing large files for synchronisation on mobile and other memory-constrained devices.
-    - The splitter reads the file in blocks of up to 1 MiB as it produces Chunks.
-
-### Miscellaneous
-
-- Dependency updates for LiveSync Commonlib (`0.7.0`) and Octagonal Wheels (`0.1.57`)
