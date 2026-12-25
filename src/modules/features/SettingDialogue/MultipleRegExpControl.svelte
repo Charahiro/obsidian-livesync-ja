@@ -39,19 +39,19 @@
     {/each}
     <li>
         <label>
-            <button on:click={() => add()}>追加</button>
+            <button on:click={() => add()}>{translateMessage("Add")}</button>
         </label>
     </li>
     <li class="buttons">
         <button
             on:click={() => apply(patterns)}
             disabled={statusName.some((e) => e === CHECK_NG) || modified.every((e) => e === "")}
-            >適用
+            >{translateMessage("Apply")}
         </button>
         <button
             on:click={() => revert()}
             disabled={statusName.some((e) => e === CHECK_NG) || modified.every((e) => e === "")}
-            >元に戻す
+            >{translateMessage("Revert")}
         </button>
     </li>
 </ul>

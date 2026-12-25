@@ -9,6 +9,8 @@ import { LOG_LEVEL_NOTICE, Logger } from "@vrtmrz/livesync-commonlib/compat/comm
 import { FlagFilesHumanReadable, FlagFilesOriginal } from "@vrtmrz/livesync-commonlib/compat/common/types";
 import { fireAndForget } from "@vrtmrz/livesync-commonlib/compat/common/utils";
 import { LiveSyncCouchDBReplicator } from "@vrtmrz/livesync-commonlib/compat/replication/couchdb/LiveSyncReplicator";
+import { isLiveSyncJournalReplicator } from "@vrtmrz/livesync-commonlib/compat/replication/journal/LiveSyncJournalReplicator";
+import type { StoppedJournal } from "@vrtmrz/livesync-commonlib/compat/replication/journal/JournalSyncTypes";
 import { LiveSyncSetting as Setting } from "./LiveSyncSetting.ts";
 import type { ObsidianLiveSyncSettingTab } from "./ObsidianLiveSyncSettingTab";
 import { visibleOnly, type PageFunctions } from "./SettingPane";
@@ -151,6 +153,67 @@ export function paneMaintenance(
                     })
             )
             .addOnUpdate(this.onlyOnCouchDB);
+
+        // Offer manual recovery after Journal receipt stops on a failure. Normal retries
+        // revisit the same Journal; this action confirms and skips only that Journal,
+        // resumes receipt, and still stops at the next Journal failure.
+        new Setting(paneEl)
+            .setName(uiText("Skip stopped Journal and resume", "停止中のジャーナルをスキップして再開"))
+            .setDesc(
+                uiText("Object Storage only. Confirm to skip the currently stopped Journal and resume replication. The confirmation names the exact Journal key and failure stage. Skipping may leave content or history missing; the next Journal failure still stops replication.", "オブジェクトストレージ専用です。確認画面に対象のジャーナルのキーと失敗した段階が表示されます。確認すると、そのジャーナルだけをスキップして同期を再開します。内容や履歴の一部が欠ける可能性があります。次のジャーナルで失敗すると同期は再び停止します。")
+            )
+            .addButton((button) =>
+                setButtonDestructiveState(button)
+                    .setButtonText(uiText("Skip and resume", "スキップして再開"))
+                    .setDisabled(false)
+                    .onClick(async () => {
+                        const replicator = this.core.replicator;
+                        if (!isLiveSyncJournalReplicator(replicator)) {
+                            Logger(
+                                uiText("No stopped Journal is available. Retry replication to identify the stopped Journal.", "停止中のジャーナルがありません。同期を再試行して対象のジャーナルを確認してください。"),
+                                LOG_LEVEL_NOTICE
+                            );
+                            return;
+                        }
+                        const stoppedJournal: Readonly<StoppedJournal> | undefined = replicator.getStoppedJournal();
+                        if (!stoppedJournal) {
+                            Logger(
+                                uiText("No stopped Journal is available. Retry replication to identify the stopped Journal.", "停止中のジャーナルがありません。同期を再試行して対象のジャーナルを確認してください。"),
+                                LOG_LEVEL_NOTICE
+                            );
+                            return;
+                        }
+                        const confirmed =
+                            (await this.core.confirm.askYesNoDialog(
+                                uiText("Skip stopped Journal '${KEY}' at failure stage '${STAGE}' and resume replication? This may leave content or history missing.", "「${STAGE}」の段階で停止したジャーナル「${KEY}」をスキップして同期を再開しますか？ 内容や履歴の一部が欠ける可能性があります。").replace(/\$\{(KEY|STAGE)\}/g, (_, field) => field === "KEY" ? stoppedJournal.key : stoppedJournal.stage),
+                                {
+                                    title: uiText("Skip stopped Journal and resume", "停止中のジャーナルをスキップして再開"),
+                                    defaultOption: "No",
+                                }
+                            )) === "yes";
+                        if (!confirmed) {
+                            return;
+                        }
+                        if (this.core.replicator !== replicator) {
+                            Logger(
+                                uiText("The active replicator changed. Retry replication to identify the stopped Journal.", "使用中の同期処理が切り替わりました。同期を再試行して停止中のジャーナルを確認してください。"),
+                                LOG_LEVEL_NOTICE
+                            );
+                            return;
+                        }
+                        const resumed = await replicator.skipStoppedJournalAndResume(
+                            this.core.settings,
+                            stoppedJournal
+                        );
+                        if (!resumed) {
+                            Logger(
+                                uiText("Journal receipt did not complete after this action. Check the current failure before retrying.", "この操作後もジャーナルの受信が完了しませんでした。再試行する前に現在のエラーを確認してください。"),
+                                LOG_LEVEL_NOTICE
+                            );
+                        }
+                    })
+            )
+            .addOnUpdate(this.onlyOnMinIO);
 
         new Setting(paneEl)
             .setName($msg("Reset journal received history"))

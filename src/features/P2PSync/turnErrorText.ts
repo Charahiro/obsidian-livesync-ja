@@ -5,24 +5,15 @@ import { translateIfAvailable } from "@/common/translation";
 export function localiseTurnError(message: string): string {
     switch (message) {
         case "Enter a TURN Key ID.":
-            return uiText("Enter a TURN Key ID.", "TURNキーIDを入力してください。");
+            return translateIfAvailable("Enter a TURN Key ID.");
         case "TURN Key ID contains unsupported characters.":
-            return uiText(
-                "TURN Key ID contains unsupported characters.",
-                "TURNキーIDに使用できない文字が含まれています。"
-            );
+            return translateIfAvailable("TURN Key ID contains unsupported characters.");
         case "Enter a TURN Key API Token.":
-            return uiText("Enter a TURN Key API Token.", "TURNキーのAPIトークンを入力してください。");
+            return translateIfAvailable("Enter a TURN Key API Token.");
         case "TURN Key API Token must use Bearer token syntax.":
-            return uiText(
-                "TURN Key API Token must use Bearer token syntax.",
-                "TURNキーのAPIトークンはBearerトークンの形式にしてください。"
-            );
+            return translateIfAvailable("TURN Key API Token must use Bearer token syntax.");
         case "The selected TURN configuration is not supported.":
-            return uiText(
-                "The selected TURN configuration is not supported.",
-                "選択したTURN設定には対応していません。"
-            );
+            return translateIfAvailable("The selected TURN configuration is not supported.");
         case "The Cloudflare TURN configuration is invalid.":
             return uiText("The Cloudflare TURN configuration is invalid.", "Cloudflare TURNの設定が無効です。");
         case "The Cloudflare TURN credential request was not authorised.":

@@ -1,3 +1,4 @@
+import { $msg } from "@/common/translation";
 import { createCommandCheck } from "@vrtmrz/obsidian-plugin-kit/command";
 import {
     createServiceFeature,
@@ -56,7 +57,7 @@ export const useDatabaseDiagnosticsFeature = createServiceFeature((host: Databas
         });
         services.API.addCommand({
             id: "inspect-database-integrity",
-            name: uiText("Inspect database integrity", "データベースの整合性を検査"),
+            name: $msg("Inspect database integrity"),
             icon: "database-search",
             checkCallback: createCommandCheck(
                 () => services.database.isDatabaseReady(),

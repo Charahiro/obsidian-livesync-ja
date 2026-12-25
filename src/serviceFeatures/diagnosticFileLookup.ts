@@ -1,4 +1,4 @@
-import { uiText } from "@/common/uiText";
+import { $msg } from "@/common/translation";
 import { delay } from "octagonal-wheels/promises";
 import { createDiagnosticNameMapper, parseDiagnosticPathToken } from "@vrtmrz/livesync-commonlib/diagnostics";
 import { EntryTypes, type FilePath, type FilePathWithPrefix } from "@vrtmrz/livesync-commonlib/compat/common/types";
@@ -308,7 +308,7 @@ export async function buildPseudonymousFileReport(
         file,
     };
     const json = JSON.stringify(report, null, 2);
-    const markdown = `<details>\n<summary>${uiText("Local file diagnostic report", "ローカルファイルの診断レポート")}</summary>\n\n\`\`\`json\n${json}\n\`\`\`\n</details>`;
+    const markdown = `<details>\n<summary>${$msg("Local file diagnostic report")}</summary>\n\n\`\`\`json\n${json}\n\`\`\`\n</details>`;
     const artifacts: DatabaseDiagnosticArtifact[] = [
         { format: "json", filename: "diagnostic-file-report.json", content: json },
         { format: "markdown", filename: "diagnostic-file-report.md", content: markdown },

@@ -104,14 +104,14 @@ export function paneRemoteConfig(
     { addPanel }: PageFunctions
 ): void {
     new Setting(paneEl)
-        .setName(uiText("Joined devices", "参加端末"))
-        .setDesc(uiText("Review device records for the active CouchDB or Object Storage connection.", "接続中の CouchDB またはオブジェクトストレージに記録された端末を確認します。"))
+        .setName($msg("Joined devices"))
+        .setDesc($msg("Review device records for the active CouchDB or Object Storage connection."))
         .addButton((button) =>
-            button.setButtonText(uiText("Review devices", "端末を確認")).onClick(async () => {
+            button.setButtonText($msg("Review devices")).onClick(async () => {
                 const result = await this.services.UI.commands.invoke(OPEN_JOINED_DEVICES, undefined);
                 if (result.status === "unavailable" || result.value === "unavailable") {
                     this.services.API.addLog(
-                        uiText("Joined devices are available after database startup with an active CouchDB or Object Storage connection.", "参加端末を確認するには、データベースの起動後に CouchDB またはオブジェクトストレージに接続してください。"),
+                        $msg("Joined devices are available after database startup with an active CouchDB or Object Storage connection."),
                         LOG_LEVEL_NOTICE
                     );
                 }
@@ -179,8 +179,8 @@ export function paneRemoteConfig(
     }
     {
         // TODO: very WIP. need to refactor the UI.
-        void addPanel(paneEl, uiText("Connection settings", "接続設定"), () => {}).then((paneEl) => {
-            const actions = new Setting(paneEl).setName(uiText("Saved connections", "保存済みの接続"));
+        void addPanel(paneEl, $msg("Connection settings"), () => {}).then((paneEl) => {
+            const actions = new Setting(paneEl).setName($msg("Saved connections"));
             // actions.addButton((button) =>
             //     button
             //         .setButtonText("Change Remote and Setup")

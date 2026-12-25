@@ -57,34 +57,6 @@ function collectJavaScriptFiles(directory: string, files: string[] = []): string
     return files;
 }
 
-function provisionalKeys(): Set<string> {
-    const filename = path.join(root, "src/common/messages/LiveSyncProvisionalMessages.ts");
-    const sourceText = fs.readFileSync(filename, "utf8");
-    const source = ts.createSourceFile(filename, sourceText, ts.ScriptTarget.Latest, true);
-    const keys = new Set<string>();
-
-    const visit = (node: ts.Node): void => {
-        if (
-            ts.isVariableDeclaration(node) &&
-            node.name.getText(source) === "liveSyncProvisionalEnglishMessages" &&
-            node.initializer
-        ) {
-            let value = node.initializer;
-            while (ts.isAsExpression(value) || ts.isParenthesizedExpression(value)) value = value.expression;
-            if (ts.isObjectLiteralExpression(value)) {
-                for (const property of value.properties) {
-                    if (!ts.isPropertyAssignment(property)) continue;
-                    if (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
-                        keys.add(property.name.text);
-                }
-            }
-        }
-        ts.forEachChild(node, visit);
-    };
-    visit(source);
-    return keys;
-}
-
 function objectLiteralKeys(filename: string, variableName: string): Set<string> {
     const sourceText = fs.readFileSync(filename, "utf8");
     const source = ts.createSourceFile(filename, sourceText, ts.ScriptTarget.Latest, true);
@@ -232,17 +204,20 @@ for (const locale of ["en", "ja"]) {
     }
 }
 
-const provisionalSource = fs.readFileSync(
-    path.join(root, "src/common/messages/LiveSyncProvisionalMessages.ts"),
-    "utf8"
-);
-if (containsJapanese(provisionalSource)) {
-    errors.push(
-        "LiveSyncProvisionalMessages.ts contains Japanese text. Provisional messages must remain English fallbacks."
-    );
+const provisionalPath = path.join(root, "src/common/messages/LiveSyncProvisionalMessages.ts");
+const provisionalSource = fs.readFileSync(provisionalPath, "utf8");
+const provisionalFile = ts.createSourceFile(provisionalPath, provisionalSource, ts.ScriptTarget.Latest, true);
+for (const statement of provisionalFile.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const entry of statement.declarationList.declarations) {
+        if (entry.name.getText(provisionalFile) !== "liveSyncProvisionalEnglishMessages") continue;
+        if (entry.initializer && containsJapanese(entry.initializer.getText(provisionalFile))) {
+            errors.push("The provisional English catalogue contains Japanese text.");
+        }
+    }
 }
-
-const provisional = provisionalKeys();
+const provisional = objectLiteralKeys(provisionalPath, "liveSyncProvisionalEnglishMessages");
+const provisionalJapanese = objectLiteralKeys(provisionalPath, "liveSyncProvisionalJapaneseMessages");
 // _getMessage prefers catalogue translations when upstream also lists a fallback.
 for (const key of english.keys()) provisional.delete(key);
 const hatchJapaneseText = objectLiteralKeys(
@@ -272,6 +247,13 @@ const invalidDirectUiTextCalls: string[] = [];
 const sourceOwnedTextWithUpstreamKey: string[] = [];
 const untranslatedHatchProvisionalCalls: string[] = [];
 const untranslatedCommandNames: string[] = [];
+
+// Read escapes in quoted keys as TypeScript does, including multiline Fetch prompts.
+function matchedKey(match: RegExpMatchArray): string {
+    const literal = match[1] + match[2] + match[1];
+    const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, literal);
+    return scanner.scan() === ts.SyntaxKind.StringLiteral ? scanner.getTokenValue() : match[2];
+}
 
 function staticString(node: ts.Expression | undefined): string | undefined {
     return node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) ? node.text : undefined;
@@ -324,7 +306,7 @@ for (const filename of collectSourceFiles(path.join(root, "src"))) {
     const parsed = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true);
     const translationCall = /(?:\$msg|translateMessage)\(\s*(["'])(.*?)\1/g;
     for (const match of source.matchAll(translationCall)) {
-        const key = match[2];
+        const key = matchedKey(match);
         if (key === undefined || key === "anyKey" || knownKeys.has(key)) continue;
         const line = source.slice(0, match.index).split(/\r?\n/).length;
         forkOnlyCalls.push(`${path.relative(root, filename)}:${line}: ${key}`);
@@ -337,8 +319,8 @@ for (const filename of collectSourceFiles(path.join(root, "src"))) {
     ) {
         // Inspect template expressions as well as the TypeScript script block.
         for (const match of source.matchAll(/(?:translate|translateMessage)\(\s*(["'])(.*?)\1/g)) {
-            const key = match[2];
-            if (provisional.has(key)) {
+            const key = matchedKey(match);
+            if (provisional.has(key) && !provisionalJapanese.has(key)) {
                 provisionalSettingsCalls.push(`${relativeFilename}: ${key}`);
             } else if (!knownKeys.has(key)) {
                 forkOnlyCalls.push(`${relativeFilename}: ${key}`);
@@ -365,21 +347,19 @@ for (const filename of collectSourceFiles(path.join(root, "src"))) {
             }
         }
 
-        // The settings dialogue is the currently audited UI boundary. An
-        // upstream provisional message is deliberately English-only, so it
-        // must not be rendered through $msg in this Japanese interface.
+        // Only provisional messages with a Japanese translation can be rendered here.
         if (
             relativeFilename.startsWith("src/modules/features/SettingDialogue/") &&
             (name === "$msg" || name === "catalogueMessage")
         ) {
             const key = staticString(node.arguments[0]);
-            if (key && provisional.has(key)) {
+            if (key && provisional.has(key) && !provisionalJapanese.has(key)) {
                 provisionalSettingsCalls.push(`${relativeFilename}:${lineOf(parsed, node)}: ${key}`);
             }
         }
         if (relativeFilename === "src/modules/features/SettingDialogue/PaneHatch.ts" && name === "hatchText") {
             const key = staticString(node.arguments[0]);
-            if (key && provisional.has(key) && !hatchJapaneseText.has(key)) {
+            if (key && provisional.has(key) && !provisionalJapanese.has(key) && !hatchJapaneseText.has(key)) {
                 untranslatedHatchProvisionalCalls.push(`${relativeFilename}:${lineOf(parsed, node)}: ${key}`);
             }
         }
@@ -439,7 +419,7 @@ const commandSourceFiles = [
 ];
 for (const filename of commandSourceFiles) {
     for (const name of collectCommandNames(filename)) {
-        if (containsJapanese(name) || english.has(name) || commandJapaneseText.has(name)) continue;
+        if (containsJapanese(name) || english.has(name) || provisionalJapanese.has(name) || commandJapaneseText.has(name)) continue;
         untranslatedCommandNames.push(`${path.relative(root, filename)}: ${name}`);
     }
 }

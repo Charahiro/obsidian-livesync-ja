@@ -11,7 +11,6 @@ import type { ObsidianLiveSyncSettingTab } from "./ObsidianLiveSyncSettingTab.ts
 import type { PageFunctions } from "./SettingPane.ts";
 import { visibleOnly } from "./SettingPane.ts";
 import { $msg } from "@/common/translation";
-import { uiText } from "@/common/uiText";
 
 type RegExpControlOwner = Pick<
     ObsidianLiveSyncSettingTab,
@@ -46,7 +45,7 @@ export function paneSelector(this: ObsidianLiveSyncSettingTab, paneEl: HTMLEleme
         const syncFilesSetting = new Setting(paneEl)
             .setName($msg("Synchronising files"))
             .setDesc(
-                uiText("(RegExp) Limit normal files to matching paths. Leave empty to allow all normal file paths. Hidden File Sync uses its own target patterns.", "（正規表現）一致するパスの通常ファイルだけを同期します。空欄にするとすべての通常ファイルが対象になります。隠しファイル同期には専用の対象パターンを使います。")
+                $msg("(RegExp) Limit normal files to matching paths. Leave empty to allow all normal file paths. Hidden File Sync uses its own target patterns.")
             );
         mountMultipleRegExpControl(
             this,
@@ -60,7 +59,7 @@ export function paneSelector(this: ObsidianLiveSyncSettingTab, paneEl: HTMLEleme
 
         const nonSyncFilesSetting = new Setting(paneEl)
             .setName($msg("Non-Synchronising files"))
-            .setDesc(uiText("(RegExp) Skip changes to matching normal and hidden files, locally and remotely.", "（正規表現）一致する通常ファイルと隠しファイルの変更を、ローカルとリモートの両方で無視します。"));
+            .setDesc($msg("(RegExp) Skip changes to matching normal and hidden files, locally and remotely."));
 
         mountMultipleRegExpControl(
             this,

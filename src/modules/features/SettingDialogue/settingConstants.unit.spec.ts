@@ -25,6 +25,13 @@ describe("setting manifest labels", () => {
         });
     });
 
+    it("renders LiveSync provisional settings in Japanese", () => {
+        setLang("ja");
+
+        expect(getConfName("batchSaveInLiveSync")).toBe("LiveSync モードでデータベース更新をバッチ処理");
+        expect(getConfName("syncGuardEnabled")).toBe("SyncGuard を有効化");
+    });
+
     it("passes through labels which Commonlib owns but the catalogue does not carry", () => {
         setLang("zh-tw");
 
@@ -37,7 +44,7 @@ describe("setting manifest labels", () => {
 
         setLang("ja");
 
-        expect(getConfName("chunkSplitterVersion")).toBe("チャンク分割方式");
+        expect(getConfName("chunkSplitterVersion")).toBe("チャンクスプリッター");
         expect(getConfig("showStatusOnEditor")).toMatchObject({
             name: "ステータスをエディタ内に表示",
             desc: "Obsidianの再起動が必要です。",
@@ -50,8 +57,8 @@ describe("setting manifest labels", () => {
         setLang("ja");
 
         expect(getConfig("keepReplicationActiveInBackground")).toMatchObject({
-            name: "バックグラウンドで同期を維持",
-            desc: "デスクトップのみ。バッテリーとネットワークをより多く使用します。",
+            name: "バックグラウンドでもレプリケーションを継続する",
+            desc: "デスクトップ専用。バッテリー消費とネットワーク通信量が増加します。",
         });
         expect(getConfig("allowSleepDuringSynchronisation")).toMatchObject({
             name: "同期中のスリープを許可",
@@ -60,16 +67,16 @@ describe("setting manifest labels", () => {
             name: "デスクトップで同期中のスリープを許可",
         });
         expect(getConfig("enableDebugTools")).toMatchObject({
-            name: "開発者向けデバッグツールを有効にする（利用可能な場合）",
+            name: "開発者向けデバッグツールを有効化（利用可能な場合）。",
         });
         expect(getConfig("E2EEAlgorithm")).toMatchObject({
             name: "エンドツーエンド暗号化アルゴリズム",
         });
         expect(getConfig("processSizeMismatchedFiles")).toMatchObject({
-            name: "破損しているように見えるファイルも処理する",
+            name: "破損していると思われるファイルも処理する",
         });
         expect(getConfig("maxMTimeForReflectEvents")).toMatchObject({
-            name: "反映するファイルイベントの最大更新時刻",
+            name: "ファイルイベントを反映する最大ファイル更新日時",
         });
     });
 });

@@ -13,7 +13,8 @@ import {
     type AllBooleanItemKey as CommonlibAllBooleanItemKey,
 } from "@vrtmrz/livesync-commonlib/compat/common/settingConstants";
 import type { ConfigurationItem } from "@vrtmrz/livesync-commonlib/compat/common/types";
-import type { MessageTranslator } from "@vrtmrz/livesync-commonlib/context";
+import type { AllMessageKeys } from "@/common/rosetta";
+import type { LiveSyncMessageTranslator } from "@/common/translation";
 import { currentLang, translateLiveSyncMessage } from "@/common/translation";
 import {
     DEFAULT_SYNC_GUARD_SETTINGS,
@@ -26,19 +27,18 @@ import {
 // than being message-catalogue keys. Keep their Japanese wording in source: when
 // upstream assigns a catalogue key, this entry must be removed in favour of it.
 const unkeyedJapaneseSettingsText: Readonly<Record<string, string>> = {
-    "Enable SyncGuard": "SyncGuard を有効にする",
-    "Enable device-local SyncGuard protection during synchronisation.": "同期中にこの端末の作業画面を SyncGuard で保護します。",
-    "SyncGuard minimum files": "SyncGuard が作動する最小ファイル数",
-    "Minimum number of Vault files required for SyncGuard protection to apply.":
-        "SyncGuard による保護を開始するために必要な Vault 内のファイル数の下限です。",
-    "Strict content check on startup": "起動時に内容を厳密に検査する",
+    "File identity": "ファイルの識別",
+    "Use headers only for HTTP cache control (compatibility)": "HTTP キャッシュ制御にヘッダーのみを使用する（互換性）",
+    "Remove the query parameter used to invalidate cached responses (the same URL behaviour as in 1.0.44 and earlier). Enable only if your CouchDB server or proxy rejects the additional cache query parameter. Older cached encrypted responses may then be reused after a remote Rebuild.":
+        "キャッシュを無効にするクエリパラメーターを削除し、1.0.44 以前と同じ URL を使用します。CouchDB サーバーやプロキシが追加パラメーターを拒否する場合のみ有効にしてください。リモートの再構築後も古い暗号化済みの応答が再利用される可能性があります。",
+    "Strict content check on startup": "起動時にコンテンツを厳密に確認",
     "Compare file contents even when modification time and size match. This can slow startup in large vaults.":
-        "更新日時とサイズが一致するファイルも内容を照合します。大きな Vault では起動に時間がかかる場合があります。",
+        "更新日時とサイズが同じ場合でもファイルの内容を比較します。大きなVaultでは起動が遅くなることがあります。",
     "Batch database updates in LiveSync mode": "LiveSync モードでデータベースをまとめて更新する",
     "Seconds. The quiet period after the latest pending update before local database processing becomes due.":
-        "最後の更新からローカルデータベースの処理を始めるまで、次の更新がないか待つ時間（秒）です。",
+        "最新の保留中更新から、ローカルデータベースの処理が実行可能になるまでの待機時間（秒）です。",
     "Seconds. The maximum intentional wait from the first pending update before local database processing becomes due. This does not guarantee when database processing, network delivery, or reflection to another device will complete.":
-        "最初の更新を受け付けてからローカルデータベースの処理開始を待つ時間の上限（秒）です。データベース処理、通信、ほかの端末への反映が完了する時刻は保証されません。",
+        "最初の保留中の更新から、ローカルデータベースの処理が実行可能になるまでの最大待機時間（秒）です。データベース処理、ネットワーク転送、他のデバイスへの反映が完了する時刻を保証するものではありません。",
     "Wait for a bounded local quiet period before processing file updates in LiveSync mode, reducing intermediate database updates while delaying their reflection to remote devices.":
         "LiveSync モードで、端末上の編集が落ち着くまで上限時間を設けて待ち、ファイルの更新をまとめて処理します。編集中のデータベース更新が減る分、ほかの端末への反映が遅くなります。",
     "Sync Mode": "同期モード",
@@ -249,20 +249,19 @@ export const SettingInformation: Partial<Record<AllSettingItemKey, Configuration
 // site has to remember the second argument.
 
 /** `getConfig` with the LiveSync catalogue applied by default. */
-export function getConfig(key: AllSettingItemKey, translate: MessageTranslator = translateLiveSyncMessage) {
+export function getConfig(key: AllSettingItemKey, translate: LiveSyncMessageTranslator = translateLiveSyncMessage) {
     if (isSyncGuardSettingKey(key)) {
-        const config = syncGuardSettingInformation[key];
+        const info = syncGuardSettingInformation[key];
         return {
-            ...config,
-            name: localiseUnkeyedSettingsText(config.name),
-            desc: config.desc && localiseUnkeyedSettingsText(config.desc),
+            name: translate(info.name as AllMessageKeys),
+            desc: info.desc ? translate(info.desc as AllMessageKeys) : undefined,
         };
     }
     return getCommonlibConfig(key, (text, variables) => localiseUnkeyedSettingsText(translate(text, variables)));
 }
 
 /** `getConfName` with the LiveSync catalogue applied by default. See `getConfig`. */
-export function getConfName(key: AllSettingItemKey, translate: MessageTranslator = translateLiveSyncMessage) {
-    if (isSyncGuardSettingKey(key)) return localiseUnkeyedSettingsText(syncGuardSettingInformation[key].name);
+export function getConfName(key: AllSettingItemKey, translate: LiveSyncMessageTranslator = translateLiveSyncMessage) {
+    if (isSyncGuardSettingKey(key)) return translate(syncGuardSettingInformation[key].name as AllMessageKeys);
     return getCommonlibConfName(key, (text, variables) => localiseUnkeyedSettingsText(translate(text, variables)));
 }

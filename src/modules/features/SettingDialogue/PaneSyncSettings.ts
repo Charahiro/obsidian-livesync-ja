@@ -253,21 +253,21 @@ export function paneSyncSettings(
             new Setting(paneEl)
                 .setName($msg("obsidianLiveSyncSettingTab.nameEnableHiddenFileSync"))
                 .addButton((button) => {
-                    button.setButtonText("マージ").onClick(async () => {
+                    button.setButtonText($msg("Merge")).onClick(async () => {
                         this.closeSetting();
                         // this.resetEditingSettings();
                         await this.services.setting.enableOptionalFeature("MERGE");
                     });
                 })
                 .addButton((button) => {
-                    button.setButtonText("取得").onClick(async () => {
+                    button.setButtonText($msg("Fetch")).onClick(async () => {
                         this.closeSetting();
                         // this.resetEditingSettings();
                         await this.services.setting.enableOptionalFeature("FETCH");
                     });
                 })
                 .addButton((button) => {
-                    button.setButtonText("上書き").onClick(async () => {
+                    button.setButtonText($msg("Overwrite")).onClick(async () => {
                         this.closeSetting();
                         // this.resetEditingSettings();
                         await this.services.setting.enableOptionalFeature("OVERWRITE");

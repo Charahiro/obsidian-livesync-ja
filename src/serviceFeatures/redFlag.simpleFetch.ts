@@ -74,16 +74,13 @@ async function confirmTranslatedChoice(
     buttons: AllMessageKeys[],
     defaultAction: AllMessageKeys
 ): Promise<string | false> {
-    const labels: string[] = buttons.map((key) => {
-        if (key === "Continue with these choices") return uiText("Continue with these choices", "この選択で続ける");
-        if (key === "Choose again") return uiText("Choose again", "選び直す");
-        if (key === "Choose new options and continue") return uiText("Choose new options and continue", "新しく選択して続ける");
-        return $msg(key);
-    });
+    const labels: string[] = buttons.map((key) => $msg(key));
     const selected = await host.services.UI.confirm.confirmWithMessage(title, message, labels, $msg(defaultAction), 0);
     if (selected === false) return false;
     const index = labels.indexOf(selected);
-    return index < 0 ? false : buttons[index];
+    if (index >= 0) return buttons[index];
+    const buttonIndex = buttons.indexOf(selected as AllMessageKeys);
+    return buttonIndex < 0 ? false : buttons[buttonIndex];
 }
 
 export async function askSimpleFetchMode(
@@ -99,11 +96,15 @@ export async function askSimpleFetchMode(
     if (remembered && typeof saved === "object") {
         const decision = await confirmTranslatedChoice(
             host,
-            uiText("Resume scheduled fetch?", "予約した取得を再開しますか？"),
-            uiText("Apply these saved choices to the current remote?\n\nCurrent remote: ${REMOTE}\n\n- ${STAGE1}\n- ${STAGE2}\n\nThe fetch flag may remain after an interruption or an incomplete cleanup. Continue only if this fetch is still intended.", "保存された選択を現在のリモートに適用しますか？\n\n現在のリモート：${REMOTE}\n\n- ${STAGE1}\n- ${STAGE2}\n\n処理の中断や後片付けの失敗により、取得フラグが残る場合があります。今もこの取得が必要な場合にのみ続けてください。")
-                .replace("${STAGE1}", () => $msg(saved.stage1 as AllMessageKeys))
-                .replace("${STAGE2}", () => $msg(saved.stage2 as AllMessageKeys))
-                .replace("${REMOTE}", () => remote),
+            $msg("Resume scheduled fetch?"),
+            $msg(
+                "Apply these saved choices to the current remote?\n\nCurrent remote: ${REMOTE}\n\n- ${STAGE1}\n- ${STAGE2}\n\nThe fetch flag may remain after an interruption or an incomplete cleanup. Continue only if this fetch is still intended.",
+                {
+                    REMOTE: remote,
+                    STAGE1: $msg(saved.stage1 as AllMessageKeys),
+                    STAGE2: $msg(saved.stage2 as AllMessageKeys),
+                }
+            ),
             ["Continue with these choices", "Choose again", SIMPLE_FETCH_STAGE1_CANCEL],
             SIMPLE_FETCH_STAGE1_CANCEL
         );
@@ -112,8 +113,11 @@ export async function askSimpleFetchMode(
     } else if (saved !== "empty") {
         const decision = await confirmTranslatedChoice(
             host,
-            uiText("Saved fetch choices could not be read", "保存された取得時の選択を読み取れませんでした"),
-            uiText("The fetch flag does not contain one supported selection. Choose new options and continue with the current remote?\n\nCurrent remote: ${REMOTE}\n\nThe flag contents will remain unchanged. The new choices apply only to this attempt; another restart will ask again. Completing or cancelling the fetch removes the flag.", "取得フラグから有効な選択を一つに特定できません。新しい選択で現在のリモートからの取得を続けますか？\n\n現在のリモート：${REMOTE}\n\nフラグの内容は変更しません。新しい選択は今回だけ適用され、再起動すると再度確認します。取得が完了するかキャンセルされるとフラグは削除されます。").replace("${REMOTE}", () => remote),
+            $msg("Saved fetch choices could not be read"),
+            $msg(
+                "The fetch flag does not contain one supported selection. Choose new options and continue with the current remote?\n\nCurrent remote: ${REMOTE}\n\nThe flag contents will remain unchanged. The new choices apply only to this attempt; another restart will ask again. Completing or cancelling the fetch removes the flag.",
+                { REMOTE: remote }
+            ),
             ["Choose new options and continue", SIMPLE_FETCH_STAGE1_CANCEL],
             SIMPLE_FETCH_STAGE1_CANCEL
         );

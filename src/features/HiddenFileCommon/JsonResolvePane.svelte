@@ -189,9 +189,9 @@
 
     <div class="buttons">
         {#if hideLocal}
-            <button onclick={cancel}>キャンセル</button>
+            <button onclick={cancel}>{translateMessage("Cancel")}</button>
         {/if}
-        <button onclick={apply}>適用</button>
+        <button onclick={apply}>{translateMessage("Apply")}</button>
     </div>
 {/if}
 

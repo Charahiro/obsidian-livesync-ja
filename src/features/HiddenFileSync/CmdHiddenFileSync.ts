@@ -1,6 +1,5 @@
 import { type ListedFiles } from "@/deps.ts";
 import { $msg } from "@/common/translation";
-import { uiText } from "@/common/uiText";
 import {
     type LoadedEntry,
     type FilePathWithPrefix,
@@ -74,10 +73,7 @@ const HIDDEN_FILE_NOTICE_GROUP = "hidden-file-changes";
 const HIDDEN_FILE_NOTICE_DURATION_MS = 20_000;
 
 export function hiddenFileSyncDisabledNotice() {
-    return uiText(
-        "Hidden File Sync is disabled on this device. Enable it in Sync Settings before using Automatic or initialising hidden files.",
-        "この端末では隠しファイル同期が無効です。「自動」を使用する前や隠しファイルを初期化する前に、同期設定で隠しファイル同期を有効にしてください。"
-    );
+    return $msg("Hidden File Sync is disabled on this device. Enable it in Sync Settings before using Automatic or initialising hidden files.");
 }
 
 function getComparingMTime(
@@ -1565,7 +1561,7 @@ Offline Changed files: ${files.length}`;
         if (!this.isThisModuleEnabled()) {
             this._log(hiddenFileSyncDisabledNotice(), logLevel);
             initialisationProgress?.done(
-                uiText("Hidden File Sync initialisation was not started.", "隠しファイル同期の初期化を開始しませんでした。")
+                $msg("Hidden File Sync initialisation was not started.")
             );
             return false;
         }

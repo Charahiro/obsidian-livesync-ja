@@ -1,5 +1,5 @@
+import { $msg } from "@/common/translation";
 import type { SyncGuardPresentation } from "./SyncGuardState";
-import { uiText } from "@/common/uiText";
 
 /** Obsidian-owned presentation: blocks workspace input but does not pause replication or other dialogues. */
 export class SyncGuardOverlay {
@@ -23,13 +23,13 @@ export class SyncGuardOverlay {
         if (this.stage) {
             this.stage.textContent =
                 phase === "interrupted"
-                    ? uiText("Synchronisation was interrupted. You can continue locally, but some notes may be out of date.", "同期が中断されました。ローカルで作業を続けられますが、一部のノートが古いままの可能性があります。")
+                    ? $msg("Synchronisation was interrupted. You can continue locally, but some notes may be out of date.")
                     : phase === "transferring"
-                      ? uiText("Receiving changes from the server…", "サーバーから変更を受信しています…")
-                      : uiText("Applying received changes to local notes…", "受信した変更をローカルのノートに反映しています…");
+                      ? $msg("Receiving changes from the server…")
+                      : $msg("Applying received changes to local notes…");
         }
         if (this.count) {
-            this.count.textContent = uiText("At least ${COUNT} changed files received", "少なくとも ${COUNT} 件の変更済みファイルを受信しました").replace("${COUNT}", String(receivedFiles));
+            this.count.textContent = $msg("At least ${COUNT} changed files received").replace("${COUNT}", String(receivedFiles));
         }
     }
 
@@ -38,16 +38,16 @@ export class SyncGuardOverlay {
         const doc = this.workspace.ownerDocument;
         const root = this.workspace.createDiv({ cls: "sls-sync-guard" });
         root.setAttribute("role", "region");
-        root.setAttribute("aria-label", uiText("Synchronisation protection", "同期中の編集保護"));
+        root.setAttribute("aria-label", $msg("Synchronisation protection"));
         const panel = root.createEl("section", { cls: "sls-sync-guard-panel" });
         const title = panel.createEl("h2");
-        title.textContent = uiText("Synchronising your Vault", "Vault を同期しています");
+        title.textContent = $msg("Synchronising your Vault");
         const stage = panel.createEl("p", { cls: "sls-sync-guard-stage" });
         stage.setAttribute("aria-live", "polite");
         const count = panel.createEl("p", { cls: "sls-sync-guard-count" });
         const bypass = panel.createEl("button", { cls: "mod-cta sls-sync-guard-bypass" });
         bypass.type = "button";
-        bypass.textContent = uiText("Continue without waiting", "待たずに続ける");
+        bypass.textContent = $msg("Continue without waiting");
         bypass.addEventListener("click", this.onBypass);
         this.root = root;
         this.stage = stage;

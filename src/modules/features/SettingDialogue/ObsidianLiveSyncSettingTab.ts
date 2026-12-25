@@ -1,3 +1,4 @@
+import { uiText } from "@/common/uiText";
 import { App, Component, PluginSettingTab, requireApiVersion, SettingPage } from "@/deps.ts";
 import {
     type ObsidianLiveSyncSettings,
@@ -897,9 +898,9 @@ export class ObsidianLiveSyncSettingTab extends PluginSettingTab {
             showEditorStatusDetails: () => this.isConfiguredAs("showStatusOnEditor", true),
             showVerboseLog: () => this.isConfiguredAs("lessInformationInLog", false),
         });
-        const [appearance, logging] = groups;
-        if (!appearance || !logging) {
-            throw new Error("General settings must define Appearance and Logging groups");
+        const [appearance, logging, fileIdentity] = groups;
+        if (!appearance || !logging || !fileIdentity) {
+            throw new Error("General settings must define Appearance, Logging, and File identity groups");
         }
         return this.createRootGroup("general-settings", [
             {
@@ -911,6 +912,11 @@ export class ObsidianLiveSyncSettingTab extends PluginSettingTab {
                 type: "page",
                 name: `📝 ${logging.heading}`,
                 items: logging.items,
+            },
+            {
+                type: "page",
+                name: `🗂️ ${fileIdentity.heading}`,
+                items: [this.createRebuildRequiredAction(), ...(fileIdentity.items ?? [])],
             },
             this.createExtraMenusPage(),
         ]);
@@ -1132,9 +1138,7 @@ export class ObsidianLiveSyncSettingTab extends PluginSettingTab {
     rebuildDB = async (method: "localOnly" | "remoteOnly" | "rebuildBothByThisDevice" | "localOnlyWithChunks") => {
         if (method === "remoteOnly" && this.isDirty("pathNormalizationVersion")) {
             Logger(
-                $msg(
-                    "CouchDB only. Version 0 preserves legacy path identity; version 1 uses Unicode NFC. Physical file names stay unchanged. Update every device and stop synchronisation, then Rebuild both databases from a complete authoritative Vault and Fetch on the other devices. Resolve colliding file names first. P2P and Object Storage do not support version 1."
-                ),
+                uiText("Version 0 preserves legacy path identity; version 1 uses Unicode NFC. Physical file names stay unchanged. Update every device and stop synchronisation, then Rebuild from a complete authoritative Vault and Fetch on the other devices. With P2P, Rebuild prepares only the source device's local database. Resolve colliding file names first.", "バージョン 0 では従来のパス識別方式を維持し、バージョン 1 では Unicode NFC を使用します。実際のファイル名は変わりません。まず同一とみなされるファイル名の衝突を解消してください。全端末を更新して同期を停止し、完全なデータを持つ基準の Vault で再構築してから、ほかの端末で取得します。P2P では再構築の対象は基準端末のローカルデータベースだけです。"),
                 LOG_LEVEL_NOTICE
             );
             return;

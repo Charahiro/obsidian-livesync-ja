@@ -1,3 +1,4 @@
+import { $msg } from "@/common/translation";
 import type { NecessaryServices } from "@vrtmrz/livesync-commonlib/compat/interfaces/ServiceModule";
 import {
     NODEINFO_DOCID,
@@ -14,7 +15,6 @@ import {
     getCouchDBReplicatorConfigurationIdentity,
     getObjectStorageReplicatorConfigurationIdentity,
 } from "@/common/replicatorConfigurationIdentity";
-import { uiText } from "@/common/uiText";
 import { OPEN_JOINED_DEVICES } from "./joinedDevicesCommand";
 import { differentDeviceVersions, joinedDevicesView } from "./joinedDevices";
 import type { JoinedDevicesDialogOptions } from "./joinedDevicesDialogTypes";
@@ -64,17 +64,17 @@ export function useJoinedDevicesFeature(host: JoinedDevicesHost, notices: Obsidi
             notices.setItem(noticeGroup, direction, {
                 message:
                     direction === "newer"
-                        ? uiText("Newer Self-hosted LiveSync versions detected: ${versions}.", "新しいバージョンの Self-hosted LiveSync が見つかりました：${versions}。").replace("${versions}", versions.join(", "))
-                        : uiText("Older Self-hosted LiveSync versions detected: ${versions}.", "古いバージョンの Self-hosted LiveSync が見つかりました：${versions}。").replace("${versions}", versions.join(", ")),
+                        ? $msg("Newer Self-hosted LiveSync versions detected: ${versions}.").replace("${versions}", versions.join(", "))
+                        : $msg("Older Self-hosted LiveSync versions detected: ${versions}.").replace("${versions}", versions.join(", ")),
             });
             updated = true;
         }
         if (!updated) return;
         notices.removeItem(noticeGroup, "review");
         notices.setItem(noticeGroup, "review", {
-            message: uiText("Reviewing and aligning Self-hosted LiveSync versions across devices is recommended.", "各端末の Self-hosted LiveSync のバージョンを確認し、同じバージョンにそろえることをお勧めします。"),
+            message: $msg("Reviewing and aligning Self-hosted LiveSync versions across devices is recommended."),
             action: {
-                label: uiText("Review devices", "端末を確認"),
+                label: $msg("Review devices"),
                 onSelect: () => {
                     if (!disposed && identity === remoteIdentity(services.setting.currentSettings())) {
                         void services.UI.commands.invoke(OPEN_JOINED_DEVICES, undefined);
@@ -190,7 +190,7 @@ export function useJoinedDevicesFeature(host: JoinedDevicesHost, notices: Obsidi
     services.appLifecycle.onInitialise.addHandler(() => {
         services.API.addCommand({
             id: "joined-devices",
-            name: uiText("Review devices", "端末を確認"),
+            name: $msg("Review devices"),
             icon: "monitor-smartphone",
             checkCallback: (checking) => {
                 if (!available()) return false;

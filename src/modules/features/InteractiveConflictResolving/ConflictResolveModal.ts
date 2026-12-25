@@ -60,9 +60,9 @@ export class ConflictResolveModal extends Modal {
             this.remoteName = `${remoteName || uiText("Remote", "リモート")}`;
             this.localName = uiText("Local", "ローカル");
         } else if (this.readOnly) {
-            this.title = options?.title ?? uiText("Vault and database revision", "Vault とデータベースのリビジョン");
-            this.localName = options?.localName ?? uiText("Vault file", "Vault ファイル");
-            this.remoteName = options?.remoteName ?? uiText("Database revision", "データベースのリビジョン");
+            this.title = options?.title ?? $msg("Vault and database revision");
+            this.localName = options?.localName ?? $msg("Vault file");
+            this.remoteName = options?.remoteName ?? $msg("Database revision");
         }
     }
 
