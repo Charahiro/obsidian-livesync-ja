@@ -16,6 +16,7 @@ import type {
 } from "@/modules/features/SetupWizard/dialogs/setupDialogTypes";
 import { askAndPerformFastSetupOnScheduledFetchAll } from "./redFlag.simpleFetch";
 import { deleteFetchFlags } from "./redFlag.fetchState";
+import { OBSIDIAN_LAYOUT_PRIORITY } from "./obsidianLayoutPriority";
 import { ConnectionStringParser } from "@vrtmrz/livesync-commonlib/compat/common/ConnectionString";
 import { activateRemoteConfiguration } from "@vrtmrz/livesync-commonlib/remote-configurations";
 import { isP2PMainRemote } from "@/common/core/settings/remoteConfiguration";
@@ -206,7 +207,7 @@ export function createFetchAllFlagHandler(
     };
 
     return {
-        priority: 10,
+        priority: OBSIDIAN_LAYOUT_PRIORITY.fetch,
         check: () => isFlagActive(),
         handle: async () => {
             try {
@@ -520,7 +521,7 @@ export function createRebuildFlagHandler(
     };
 
     return {
-        priority: 20,
+        priority: OBSIDIAN_LAYOUT_PRIORITY.rebuild,
         check: () => isFlagActive(),
         handle: async () => {
             const res = await onScheduled();
@@ -562,7 +563,7 @@ export function createSuspendFlagHandler(
     };
 
     return {
-        priority: 5,
+        priority: OBSIDIAN_LAYOUT_PRIORITY.scram,
         check: () => isFlagActive(),
         handle: () => onScheduled(),
     };

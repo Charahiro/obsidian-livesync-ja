@@ -1,12 +1,14 @@
+import { uiText } from "@/common/uiText";
 import type { NecessaryServices } from "@vrtmrz/livesync-commonlib/compat/interfaces/ServiceModule";
 import type { LiveSyncLocalDB } from "@vrtmrz/livesync-commonlib/compat/pouchdb/LiveSyncLocalDB";
 import type { DatabaseUse } from "@vrtmrz/livesync-commonlib/compat/services/base/IService";
 import { LOG_LEVEL_NOTICE, LOG_LEVEL_VERBOSE } from "octagonal-wheels/common/logger";
 import { createInstanceLogFunction } from "@vrtmrz/livesync-commonlib/compat/services/lib/logUtils";
 import { EVENT_DATABASE_RECOVERY_SUSPENSION_REQUESTED } from "@/common/events";
+import { reportLocalDatabaseOpenFailure } from "./localDatabaseIdentity";
 
 type RecoveryHost = NecessaryServices<
-    "API" | "database" | "databaseEvents" | "appLifecycle" | "fileProcessing" | "replicator" | "setting",
+    "API" | "UI" | "database" | "databaseEvents" | "appLifecycle" | "fileProcessing" | "replicator" | "setting",
     never
 >;
 
@@ -67,7 +69,7 @@ function reportFailure(context: DatabaseConnectionRecoveryContext, error?: unkno
     context.recoveryFailed = true;
     const log = context.log;
     log(
-        "Local database access could not be restored. Please restart Obsidian to resume synchronisation.",
+        uiText("Local database access could not be restored. Please restart Obsidian to check the database again.", "ローカルデータベースへのアクセスを復旧できませんでした。Obsidian を再起動してデータベースを再確認してください。"),
         LOG_LEVEL_NOTICE
     );
     if (error) {
@@ -185,11 +187,20 @@ async function replaceLostDatabase(
     }
     context.attemptedSinceResume = true;
 
-    const reopened = await services.database.reopenDatabase(
-        selected,
-        { databaseEvents: services.databaseEvents, replicator: services.replicator },
-        { prepareForRecovery: !attempt.databaseOnly, isCurrent: attempt.isCurrent }
-    );
+    let reopened: boolean;
+    try {
+        reopened = await services.database.reopenDatabase(selected, {
+            prepareForRecovery: !attempt.databaseOnly,
+            isCurrent: attempt.isCurrent,
+        });
+    } catch (error) {
+        const isCurrent = () => attempt.isCurrent() && attempt.selection.isCurrent();
+        if (isCurrent()) {
+            context.recoveryFailed = true;
+            await reportLocalDatabaseOpenFailure({ services }, error, isCurrent);
+        }
+        return false;
+    }
     if (!attempt.isCurrent()) {
         return false;
     }

@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { combineOnUpdate, type OnUpdateFunc } from "./SettingPane";
 
 const maintenanceHarness = vi.hoisted(() => ({
     createdSettings: [] as Array<{
         name: string;
         click?: () => Promise<void>;
         toggleKey?: string;
-        onUpdate?: () => { visibility?: boolean };
+        onUpdate?: OnUpdateFunc;
     }>,
     logger: vi.fn(),
     notice: vi.fn(),
@@ -31,12 +32,9 @@ vi.mock("@/deps.ts", () => ({
         }
     },
 }));
-vi.mock("@/serviceFeatures/setupObsidian/settingsReset.ts", () => ({
-    createCoreSettingsAfterFullReset: vi.fn(),
-    createEditingSettingsAfterFullReset: vi.fn(),
-}));
 vi.mock("@vrtmrz/livesync-commonlib/compat/common/logger", () => ({
     LOG_LEVEL_NOTICE: "notice",
+    LOG_LEVEL_VERBOSE: "verbose",
     Logger: maintenanceHarness.logger,
 }));
 vi.mock("@vrtmrz/livesync-commonlib/compat/common/types", () => ({
@@ -64,7 +62,7 @@ vi.mock("./LiveSyncSetting.ts", () => ({
         name = "";
         click?: () => Promise<void>;
         toggleKey?: string;
-        onUpdate?: () => { visibility?: boolean };
+        onUpdate?: OnUpdateFunc;
 
         constructor() {
             maintenanceHarness.createdSettings.push(this);
@@ -106,14 +104,11 @@ vi.mock("./LiveSyncSetting.ts", () => ({
             return this;
         }
 
-        addOnUpdate(onUpdate: () => { visibility?: boolean }) {
-            this.onUpdate = onUpdate;
+        addOnUpdate(onUpdate: OnUpdateFunc) {
+            this.onUpdate = this.onUpdate ? combineOnUpdate(this.onUpdate, onUpdate) : onUpdate;
             return this;
         }
     },
-}));
-vi.mock("./SettingPane", () => ({
-    visibleOnly: vi.fn(() => vi.fn()),
 }));
 vi.mock("./settingComponentStyles.ts", () => ({
     setButtonDestructiveState: <T>(button: T) => button,
@@ -174,8 +169,22 @@ function createSyncingPane(replicator: unknown, askYesNoDialog: AskYesNoDialog =
     return { setting, click: setting.click, host, settings, askYesNoDialog: confirmation, onlyOnMinIO };
 }
 
-function registerLocalDatabaseDeleteAction() {
-    const resetDatabase = vi.fn<(options: { cancelPendingUse: true }) => Promise<boolean>>();
+function registerLocalResetActions() {
+    const database = {
+        localDatabaseDirect: {} as object | null,
+        isDatabaseReady: () => database.localDatabaseDirect !== null,
+        resetDatabase: vi.fn(
+            async (_options?: { cancelPendingUse: true }): Promise<boolean> => database.localDatabaseDirect !== null
+        ),
+    };
+    const askYesNoDialog = vi.fn(async () => "yes");
+    const saveAllDirtySettings = vi.fn();
+    const resetEditingSettings = vi.fn();
+    const updateSettings = vi.fn(async (reset: () => { isConfigured?: boolean }, _save: boolean) => {
+        expect(reset().isConfigured).toBe(false);
+    });
+    const setSuspended = vi.fn();
+    const askSelectStringDialogue = vi.fn(async () => "Restart Obsidian");
     const resetIsReady = vi.fn();
     const initialiseDatabase = vi.fn(async () => true);
     const performRestart = vi.fn();
@@ -190,9 +199,14 @@ function registerLocalDatabaseDeleteAction() {
     }));
     const host = {
         createEl: vi.fn(),
+        isConfiguredAs: () => true,
+        saveAllDirtySettings,
+        resetEditingSettings,
         services: {
-            appLifecycle: { askRestart, performRestart, resetIsReady },
-            database: { resetDatabase },
+            UI: { confirm: { askYesNoDialog, askSelectStringDialogue } },
+            appLifecycle: { askRestart, performRestart, resetIsReady, setSuspended },
+            database,
+            setting: { updateSettings },
             databaseEvents: { initialiseDatabase },
         },
     };
@@ -205,7 +219,27 @@ function registerLocalDatabaseDeleteAction() {
         throw new Error("Delete local database action was not registered");
     }
 
-    return { click: setting.click, resetDatabase, resetIsReady, initialiseDatabase, performRestart, askRestart };
+    const discard = maintenanceHarness.createdSettings.find(
+        ({ name }) => name === "obsidianLiveSyncSettingTab.nameDiscardSettings"
+    );
+    if (!discard?.click) throw new Error("Discard settings action was not registered");
+    return {
+        click: setting.click,
+        discard: discard.click,
+        actions: [setting, discard],
+        database,
+        resetDatabase: database.resetDatabase,
+        resetIsReady,
+        initialiseDatabase,
+        performRestart,
+        askRestart,
+        askYesNoDialog,
+        saveAllDirtySettings,
+        resetEditingSettings,
+        updateSettings,
+        setSuspended,
+        askSelectStringDialogue,
+    };
 }
 
 describe("paneMaintenance", () => {
@@ -256,11 +290,107 @@ describe("paneMaintenance", () => {
         expect(maintenanceHarness.logger).not.toHaveBeenCalledWith("Deleted all data on remote server", "notice");
     });
 
+    it("disables both reset actions while the database is closed and guards stale clicks", async () => {
+        const reset = registerLocalResetActions();
+        reset.database.localDatabaseDirect = null;
+        for (const action of reset.actions) {
+            expect(action.onUpdate?.().disabled).toBe(true);
+        }
+        await reset.click();
+        await reset.discard();
+        expect(reset.askYesNoDialog).not.toHaveBeenCalled();
+        expect(reset.resetIsReady).not.toHaveBeenCalled();
+        expect(reset.saveAllDirtySettings).not.toHaveBeenCalled();
+        expect(reset.updateSettings).not.toHaveBeenCalled();
+        expect(reset.setSuspended).not.toHaveBeenCalled();
+        expect(reset.performRestart).not.toHaveBeenCalled();
+        expect(reset.resetDatabase).not.toHaveBeenCalled();
+        expect(reset.askRestart).not.toHaveBeenCalled();
+
+        reset.database.localDatabaseDirect = {};
+        for (const action of reset.actions) {
+            expect(action.onUpdate?.().disabled).toBe(false);
+        }
+    });
+
+    it("leaves the running Vault untouched when Discard is cancelled", async () => {
+        const reset = registerLocalResetActions();
+        reset.askYesNoDialog.mockResolvedValueOnce("no");
+        await reset.discard();
+        expect(reset.askYesNoDialog).toHaveBeenCalledExactlyOnceWith(
+            expect.stringMatching(/Unsaved changes to settings will be discarded\.[\s\S]*restart/),
+            { defaultOption: "No" }
+        );
+        expect(reset.setSuspended).not.toHaveBeenCalled();
+        expect(reset.resetEditingSettings).not.toHaveBeenCalled();
+        expect(reset.updateSettings).not.toHaveBeenCalled();
+        expect(reset.resetDatabase).not.toHaveBeenCalled();
+        expect(reset.performRestart).not.toHaveBeenCalled();
+    });
+
+    it("discards the draft, saves only the fresh settings, resets, and restarts without a second question", async () => {
+        const reset = registerLocalResetActions();
+        reset.askYesNoDialog.mockImplementationOnce(async () => {
+            // Reopening the same Vault can replace the connection while confirmation is open.
+            reset.database.localDatabaseDirect = {};
+            return "yes";
+        });
+        await reset.discard();
+        expect(reset.setSuspended).toHaveBeenCalledExactlyOnceWith(true);
+        expect(reset.resetIsReady).toHaveBeenCalledOnce();
+        expect(reset.setSuspended).toHaveBeenCalledBefore(reset.updateSettings);
+        expect(reset.resetEditingSettings).toHaveBeenCalledOnce();
+        expect(reset.saveAllDirtySettings).not.toHaveBeenCalled();
+        expect(reset.updateSettings).toHaveBeenCalledExactlyOnceWith(expect.any(Function), true);
+        expect(reset.updateSettings).toHaveBeenCalledBefore(reset.resetDatabase);
+        expect(reset.resetDatabase).toHaveBeenCalledExactlyOnceWith({ cancelPendingUse: true });
+        expect(reset.resetDatabase).toHaveBeenCalledBefore(reset.performRestart);
+        expect(reset.askRestart).not.toHaveBeenCalled();
+        expect(reset.askSelectStringDialogue).not.toHaveBeenCalled();
+        expect(reset.performRestart).toHaveBeenCalledOnce();
+    });
+
+    it("leaves the database alone if the settings reset cannot be saved", async () => {
+        const reset = registerLocalResetActions();
+        reset.updateSettings.mockRejectedValueOnce(new Error("write failed"));
+        await reset.discard();
+        expect(reset.resetDatabase).not.toHaveBeenCalled();
+        expect(reset.performRestart).not.toHaveBeenCalled();
+        expect(maintenanceHarness.logger).toHaveBeenCalledWith(expect.stringContaining("could not be saved"), "notice");
+    });
+
+    it.each(["closed", "refused", "exception"])(
+        "reports an incomplete Discard before restarting (%s)",
+        async (failure) => {
+            const reset = registerLocalResetActions();
+            if (failure === "closed") {
+                reset.updateSettings.mockImplementationOnce(async () => {
+                    reset.database.localDatabaseDirect = null;
+                });
+            } else if (failure === "refused") {
+                reset.resetDatabase.mockResolvedValueOnce(false);
+            } else {
+                reset.resetDatabase.mockRejectedValueOnce(new Error("reset failed"));
+            }
+            await reset.discard();
+            expect(reset.updateSettings).toHaveBeenCalledOnce();
+            expect(reset.resetDatabase).toHaveBeenCalledExactlyOnceWith({ cancelPendingUse: true });
+            expect(reset.askSelectStringDialogue).toHaveBeenCalledExactlyOnceWith(
+                expect.stringContaining("local database"),
+                ["Restart Obsidian"],
+                { defaultAction: "Restart Obsidian" }
+            );
+            expect(reset.askSelectStringDialogue).toHaveBeenCalledBefore(reset.performRestart);
+            expect(reset.performRestart).toHaveBeenCalledOnce();
+            expect(reset.askRestart).not.toHaveBeenCalled();
+        }
+    );
+
     it.each(["completed", "incomplete", "exception"] as const)(
         "marks the application not ready before local database deletion (%s)",
         async (outcome) => {
             const { click, resetDatabase, resetIsReady, initialiseDatabase, performRestart, askRestart } =
-                registerLocalDatabaseDeleteAction();
+                registerLocalResetActions();
             if (outcome === "exception") {
                 const error = new Error("reset failed");
                 resetDatabase.mockRejectedValue(error);

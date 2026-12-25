@@ -884,7 +884,7 @@ obsidianLiveSyncSettingTab:
   msgConnectionCheck: --接続確認--
   msgConnectionProxyNote: 設定確認後も接続確認に問題がある場合は、リバースプロキシの設定を確認してください。
   msgCurrentOrigin: "現在のオリジン: ${origin}"
-  msgDiscardConfirmation: 本当に既存の設定とデータベースを破棄しますか？
+  msgDiscardConfirmation: この Vault のプラグイン設定とローカルデータベースを破棄しますか？
   msgDone: --完了--
   msgEnableCors: httpd.enable_corsを設定
   msgEnableCorsChttpd: chttpd.enable_corsを設定
@@ -945,7 +945,7 @@ obsidianLiveSyncSettingTab:
   nameConnectSetupURI: セットアップ URIで接続
   nameCopySetupURI: 現在の設定をセットアップ URIにコピー
   nameDisableHiddenFileSync: 非表示ファイル同期を無効化
-  nameDiscardSettings: 既存の設定とデータベースを破棄
+  nameDiscardSettings: 設定とローカルデータベースを破棄
   nameEnableHiddenFileSync: 非表示ファイル同期を有効化
   nameEnableLiveSync: LiveSync を有効化
   nameHiddenFileSynchronization: 非表示ファイル同期
@@ -1890,6 +1890,10 @@ Ui:
       Merge: マージ
       Overwrite: 上書き
   SetupWizard:
+    ImportedSettingsApplied: 読み込んだ設定を適用しました。
+    SettingsTurnedOff: |-
+      セットアップで次の設定を無効にしました。
+      ${confs}
     ApplySettingsInitialisation:
       ApplyWithoutInitialisation: 初期化せずに適用
       Back: これらの設定を適用する別の方法を確認

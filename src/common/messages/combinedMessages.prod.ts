@@ -6700,11 +6700,11 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         "zh-tw": "目前來源：${origin}",
     },
     "obsidianLiveSyncSettingTab.msgDiscardConfirmation": {
-        def: "Do you really want to discard existing settings and databases?",
+        def: "Discard the plug-in settings and the local database for this Vault?",
         es: "¿Realmente deseas descartar las configuraciones y bases de datos existentes?",
         fr: "Voulez-vous vraiment abandonner les paramètres et bases existants ?",
         he: "האם אתה בטוח שברצונך לבטל הגדרות ומסדי נתונים קיימים?",
-        ja: "本当に既存の設定とデータベースを破棄しますか？",
+        ja: "この Vault のプラグイン設定とローカルデータベースを破棄しますか？",
         ko: "정말로 기존 설정과 데이터베이스를 삭제하시겠습니까?",
         ru: "Вы действительно хотите отменить существующие настройки и базы данных?",
         zh: "您真的要丢弃现有的设置和数据库吗？",
@@ -7011,11 +7011,11 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         "zh-tw": "停用隱藏檔案同步",
     },
     "obsidianLiveSyncSettingTab.nameDiscardSettings": {
-        def: "Discard existing settings and databases",
+        def: "Discard settings and the local database",
         es: "Descartar configuraciones y bases de datos existentes",
         fr: "Abandonner les paramètres et bases existants",
         he: "בטל הגדרות ומסדי נתונים קיימים",
-        ja: "既存の設定とデータベースを破棄",
+        ja: "設定とローカルデータベースを破棄",
         ko: "기존 설정 및 데이터베이스 삭제",
         ru: "Отменить существующие настройки и базы данных",
         zh: "丢弃现有设置和数据库",
@@ -14048,6 +14048,10 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         zh: "请选择一个选项后继续",
         "zh-tw": "請選擇一個選項以繼續",
     },
+    "Ui.SetupWizard.ImportedSettingsApplied": {
+        def: "The imported settings have been applied successfully.",
+        ja: "読み込んだ設定を適用しました。",
+    },
     "Ui.SetupWizard.Intro.ExistingOption": {
         def: "I am adding a device to an existing synchronisation setup",
         es: "Estoy añadiendo un dispositivo a una configuración de sincronización existente",
@@ -14624,6 +14628,10 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         ru: "Способ соединения",
         zh: "连接方式",
         "zh-tw": "連線方式",
+    },
+    "Ui.SetupWizard.SettingsTurnedOff": {
+        def: "Setup turned off the following settings\n${confs}",
+        ja: "セットアップで次の設定を無効にしました。\n${confs}",
     },
     "Ui.SetupWizard.SetupRemote.BucketOption": {
         def: "S3-compatible Object Storage",

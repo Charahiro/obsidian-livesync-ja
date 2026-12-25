@@ -122,13 +122,9 @@ export function useP2PReplicatorUI(
 
         api.addCommand({
             id: "open-p2p-server-status",
-            name: `P2P同期：P2P状態を開く`,
-            checkCallback: (checking) => {
-                if (!hasP2PConfiguration(host.services.setting.currentSettings())) return false;
-                if (!checking) {
-                    void openStatusPane();
-                }
-                return true;
+            name: "P2P同期：P2P状態を開く",
+            callback: () => {
+                void openStatusPane();
             },
         });
         host.services.API.addCommand({
