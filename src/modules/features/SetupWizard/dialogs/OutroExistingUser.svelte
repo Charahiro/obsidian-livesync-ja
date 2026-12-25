@@ -6,15 +6,22 @@
     import Question from "@/modules/services/LiveSyncUI/components/Question.svelte";
     import Instruction from "@/modules/services/LiveSyncUI/components/Instruction.svelte";
     import UserDecisions from "@/modules/services/LiveSyncUI/components/UserDecisions.svelte";
+    import PlaintextReceiptWarning from "./PlaintextReceiptWarning.svelte";
     import { $msg as translateMessage } from "@/common/translation";
 
-    import { TYPE_CANCELLED, TYPE_APPLY, type OutroExistingUserResultType } from "./setupDialogTypes";
+    import {
+        TYPE_CANCELLED,
+        TYPE_APPLY,
+        type OutroApplyInitialData,
+        type OutroExistingUserResultType,
+    } from "./setupDialogTypes";
     type Props = {
         setResult: (result: OutroExistingUserResultType) => void;
-        getInitialData?: () => { isP2P?: boolean } | undefined;
+        getInitialData?: () => OutroApplyInitialData | undefined;
     };
     const { setResult, getInitialData }: Props = $props();
     const isP2P = $derived(getInitialData?.()?.isP2P === true);
+    const enableUnencryptedContent = $derived(getInitialData?.()?.enableUnencryptedContent === true);
 </script>
 
 {#if isP2P}
@@ -34,6 +41,9 @@
             {uiText("Restart this device, then choose the source device when P2P Rebuild opens.", "このデバイスを再起動し、P2P再構築画面が開いたら取得元デバイスを選択してください。")}
         </Question>
     </Instruction>
+    {#if enableUnencryptedContent}
+        <PlaintextReceiptWarning />
+    {/if}
     <UserDecisions>
         <Decision
             title={uiText("Restart and Select Source Device", "再起動して取得元デバイスを選択")}
@@ -68,6 +78,9 @@
             )}</Question
         >
     </Instruction>
+    {#if enableUnencryptedContent}
+        <PlaintextReceiptWarning />
+    {/if}
     <UserDecisions>
         <Decision
             title={translateMessage("Restart and Fetch Data")}

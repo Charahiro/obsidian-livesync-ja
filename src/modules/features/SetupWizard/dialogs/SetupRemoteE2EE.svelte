@@ -41,6 +41,7 @@
         E2EEAlgorithm: DEFAULT_SETTINGS.E2EEAlgorithm,
         usePathObfuscation: true,
         encryptInternalMetadata: true,
+        acceptUnencryptedContent: DEFAULT_SETTINGS.acceptUnencryptedContent,
         idDerivationVersion: 0,
         idDerivationKey: "",
     };
@@ -379,6 +380,16 @@
             {translateMessage(
                 "Changing the encryption algorithm will prevent access to any data previously encrypted with a different algorithm. Ensure that all your devices are configured to use the same algorithm to maintain access to your data."
             )}
+        </InfoNote>
+        <InputRow label={uiText("Accept unencrypted content", "暗号化されていない内容を受け入れる")}>
+            <input
+                type="checkbox"
+                bind:checked={encryptionSettings.acceptUnencryptedContent}
+                disabled={!encryptionSettings.encrypt}
+            />
+        </InputRow>
+        <InfoNote warning>
+            {uiText("With this option enabled, third-party tools can add content without the E2EE passphrase. Anyone with database write access can inject plaintext. This affects received content only; content sent by this plug-in remains encrypted.", "この設定を有効にすると、サードパーティーのツールが E2EE のパスフレーズなしで内容を追加できます。データベースへの書き込み権限を持つ人は誰でも平文を挿入できます。受信時にのみ適用され、このプラグインから送信する内容は引き続き暗号化されます。")}
         </InfoNote>
     </ExtraItems>
 

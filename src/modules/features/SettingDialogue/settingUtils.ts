@@ -12,6 +12,7 @@ import { isNotFoundError } from "@vrtmrz/livesync-commonlib/compat/common/utils.
 import type PouchDB from "pouchdb-core";
 import type {} from "pouchdb-replication";
 import { $t } from "@/common/translation.ts";
+import { uiText } from "@/common/uiText";
 
 /**
  * Generates a summary of P2P configuration settings
@@ -57,7 +58,11 @@ export function getCouchDBConfigSummary(setting: ObsidianLiveSyncSettings, showA
  */
 export function getE2EEConfigSummary(setting: ObsidianLiveSyncSettings, showAdvanced = false) {
     const settingTable: Partial<ObsidianLiveSyncSettings> = pickEncryptionSettings(setting);
-    return getSummaryFromPartialSettings(settingTable, showAdvanced);
+    const summary = getSummaryFromPartialSettings(settingTable, showAdvanced);
+    if (setting.encrypt === true && setting.acceptUnencryptedContent === true) {
+        summary[uiText("Accept unencrypted content", "暗号化されていない内容を受け入れる")] = uiText("Enabled. Third-party tools can add content without the E2EE passphrase. Anyone with database write access can inject plaintext; content sent by this plug-in remains encrypted.", "有効です。サードパーティーのツールが E2EE のパスフレーズなしで内容を追加できます。データベースへの書き込み権限を持つ人は誰でも平文を挿入できます。受信時にのみ適用され、このプラグインから送信する内容は引き続き暗号化されます。");
+    }
+    return summary;
 }
 
 /**

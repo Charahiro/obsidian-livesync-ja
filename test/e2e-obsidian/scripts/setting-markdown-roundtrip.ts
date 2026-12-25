@@ -238,7 +238,7 @@ async function importThroughUI(session: ObsidianLiveSyncSession, settingPath: st
             .locator("a")
             .filter({ hasText: /^HERE$/u })
             .click({ timeout: uiTimeoutMs });
-        const dialogue = await waitForVisibleObsidianDialogue(page, "Ready for apply the setting.", uiTimeoutMs);
+        const dialogue = await waitForVisibleObsidianDialogue(page, "設定を適用する準備ができました。", uiTimeoutMs);
         await dialogue.screenshot({ path: join(diagnosticsDirectory, `setting-markdown-${label}-import.png`) });
         await dialogue.getByRole("button", { name: "Apply settings", exact: true }).click({ timeout: uiTimeoutMs });
         await dialogue.waitFor({ state: "hidden", timeout: uiTimeoutMs });
