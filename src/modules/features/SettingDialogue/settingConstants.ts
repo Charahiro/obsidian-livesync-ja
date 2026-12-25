@@ -25,6 +25,9 @@ import { currentLang, translateLiveSyncMessage } from "@/common/translation";
 // than being message-catalogue keys. Keep their Japanese wording in source: when
 // upstream assigns a catalogue key, this entry must be removed in favour of it.
 const unkeyedJapaneseSettingsText: Readonly<Record<string, string>> = {
+    "Strict content check on startup": "起動時に内容を厳密に検査する",
+    "Compare file contents even when modification time and size match. This can slow startup in large vaults.":
+        "更新日時とサイズが一致するファイルも内容を照合します。大きな Vault では起動に時間がかかる場合があります。",
     "Batch database updates in LiveSync mode": "LiveSync モードでデータベースをまとめて更新する",
     "Seconds. The quiet period after the latest pending update before local database processing becomes due.":
         "最後の更新からローカルデータベースの処理を始めるまで、次の更新がないか待つ時間（秒）です。",
