@@ -33,12 +33,14 @@ import {
     chooseAndCopyFileDatabaseInfo,
     collectFileDatabaseInfoPaths,
     copyFileDatabaseInfo,
+    inspectFileDatabaseInfo,
     retryReadFileDatabaseRevision,
 } from "@/serviceFeatures/fileDatabaseInfo.ts";
 import {
     discardLiveBranch,
     discardUnreadableLiveRevision,
     inspectFileRepair,
+    repairRevisionSize,
     type FileRepairInspection,
     type FileRepairRevision,
 } from "@/serviceFeatures/fileRepair.ts";
@@ -815,6 +817,31 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
                         run: async () => {
                             await runMutation(`Mark database revision ${metadata.revision} as the Vault version`, () =>
                                 storeStorageOnRevision(path, metadata.revision!, false)
+                            );
+                        },
+                    });
+                }
+                if (metadata.revision && policy.repairSize) {
+                    revisionActions.push({
+                        title: uiText("Correct recorded file size", "記録されたファイルサイズを修正"),
+                        run: async () => {
+                            await runMutation(
+                                uiText("Correct the recorded size on database revision ${REVISION}", "データベースのリビジョン ${REVISION} に記録されたサイズを修正").replace("${REVISION}", () => metadata.revision!),
+                                async () => {
+                                    const result = await repairRevisionSize(
+                                        this.core,
+                                        path,
+                                        metadata.revision!
+                                    );
+                                    if (result !== "repaired" && result !== "unchanged") {
+                                        return false;
+                                    }
+                                    const current = await inspectFileDatabaseInfo(this.core, path);
+                                    const currentRevision = current.database.currentRevision;
+                                    return currentRevision !== null
+                                        ? storeStorageOnRevision(path, currentRevision, false)
+                                        : false;
+                                }
                             );
                         },
                     });
