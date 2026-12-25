@@ -1,5 +1,18 @@
-import { App, Modal } from "@/deps.ts";
-import { DIFF_DELETE, DIFF_EQUAL, DIFF_INSERT } from "diff-match-patch";
+import { App, Menu, Modal } from "@/deps.ts";
+import {
+    getPathNormalizationVersion,
+    type PathIdentitySettings,
+    type PathNormalizationVersion,
+} from "@vrtmrz/livesync-commonlib/settings";
+import { hasFilenameCaseConflict, haveMatchingRevisionPaths } from "@vrtmrz/livesync-commonlib/conflicts";
+import { getConflictFilename } from "@/serviceFeatures/conflictResolution/mergedText";
+import {
+    renderDiff,
+    renderHeader,
+    renderRevisionInfo,
+    type ConflictResolveModalPresentation,
+} from "./conflictResolveModalView.ts";
+import { displayRev } from "@vrtmrz/livesync-commonlib/compat/common/utils";
 import {
     CANCELLED,
     LEAVE_TO_SUBSEQUENT,
@@ -11,16 +24,45 @@ import { $msg } from "@/common/translation.ts";
 import { uiText } from "@/common/uiText.ts";
 import { navigateDiffNodes } from "@/common/diffNavigation.ts";
 import { promiseWithResolvers } from "octagonal-wheels/promises";
-import { POSTPONED, type MergeDialogResult } from "@/serviceFeatures/interactiveConflictResolution/types";
+import {
+    canConcatFilenameConflict,
+    POSTPONED,
+    type MergeDialogResult,
+} from "@/serviceFeatures/interactiveConflictResolution/types";
 
 export { POSTPONED, type MergeDialogResult };
 
-export type ConflictResolveModalOptions = {
+/** Restricts `displayRev` to ordinary generation-hash revision IDs. */
+const ordinaryRevisionPattern = /^[1-9]\d*-[A-Za-z0-9]+$/;
+
+function revisionNames(leftRevision: string, rightRevision: string): [string, string] {
+    const leftDisplay = ordinaryRevisionPattern.test(leftRevision) ? displayRev(leftRevision) : leftRevision;
+    const rightDisplay = ordinaryRevisionPattern.test(rightRevision) ? displayRev(rightRevision) : rightRevision;
+    // Distinct revisions with the same short label need their complete IDs to stay distinguishable.
+    const labelsCollide = leftRevision !== rightRevision && leftDisplay === rightDisplay;
+    return [`Rev ${labelsCollide ? leftRevision : leftDisplay}`, `Rev ${labelsCollide ? rightRevision : rightDisplay}`];
+}
+
+/** Presentation overrides for read-only comparisons and customisation pickers, and the path identity for this comparison. */
+export type ConflictResolveModalOptions = Partial<PathIdentitySettings> & {
     readOnly?: boolean;
     title?: string;
     localName?: string;
     remoteName?: string;
 };
+
+/** Create ordinary conflict modals using the current path identity setting for each new comparison. */
+export function createConflictResolveDialogueFactory(
+    app: App,
+    settingService: { currentSettings(): Pick<PathIdentitySettings, "pathNormalizationVersion"> }
+): (filename: FilePathWithPrefix, conflictCheckResult: diff_result) => ConflictResolveModal {
+    return (filename, conflictCheckResult) => {
+        const { pathNormalizationVersion } = settingService.currentSettings();
+        return new ConflictResolveModal(app, filename, conflictCheckResult, undefined, undefined, {
+            pathNormalizationVersion,
+        });
+    };
+}
 
 export class ConflictResolveModal extends Modal {
     result: diff_result;
@@ -37,7 +79,9 @@ export class ConflictResolveModal extends Modal {
     readOnly: boolean = false;
     localName: string = uiText("Base", "基準");
     remoteName: string = uiText("Conflicted", "競合");
+    private readonly pathNormalizationVersion: PathNormalizationVersion;
     private eventSubscriptions?: AbortController;
+    private concatFilenameMenu?: Menu;
     currentDiffIndex = -1;
     diffView!: HTMLDivElement;
     diffNavIndicator!: HTMLSpanElement;
@@ -53,6 +97,7 @@ export class ConflictResolveModal extends Modal {
         super(app);
         this.result = diff;
         this.filename = filename;
+        this.pathNormalizationVersion = getPathNormalizationVersion(options ?? {});
         this.pluginPickMode = pluginPickMode || false;
         this.readOnly = options?.readOnly ?? false;
         if (this.pluginPickMode) {
@@ -64,25 +109,6 @@ export class ConflictResolveModal extends Modal {
             this.localName = options?.localName ?? $msg("Vault file");
             this.remoteName = options?.remoteName ?? $msg("Database revision");
         }
-    }
-
-    appendDiffFragment(container: HTMLDivElement, text: string, cls: string) {
-        const lines = text.split("\n");
-        lines.forEach((line, index) => {
-            const span = container.createSpan({ cls });
-            span.setText(line);
-            if (index < lines.length - 1) {
-                container.createSpan({ cls: "ls-mark-cr" });
-                container.createEl("br");
-            }
-        });
-    }
-
-    appendVersionInfo(container: HTMLDivElement, cls: string, name: string, date: string) {
-        const line = container.createSpan({ cls });
-        line.createSpan({ text: name, cls: "conflict-dev-name" });
-        line.appendText(`: ${date}`);
-        container.createEl("br");
     }
 
     navigateDiff(direction: "prev" | "next") {
@@ -125,96 +151,138 @@ export class ConflictResolveModal extends Modal {
         }
         this.titleEl.setText(this.title);
         contentEl.empty();
-        const diffOptionsRow = contentEl.createDiv("");
-        diffOptionsRow.addClass("diff-options-row");
-        diffOptionsRow.createSpan({ text: this.filename });
 
-        const diffNavContainer = diffOptionsRow.createDiv("");
-        diffNavContainer.addClass("diff-nav");
-        diffNavContainer.createEl("button", { text: `\u25B2 ${uiText("Prev", "前へ")}` }, (e) => {
-            e.addClass("diff-nav-btn");
-            e.addEventListener("click", () => this.navigateDiff("prev"));
-        });
-        diffNavContainer.createEl("button", { text: `\u25BC ${uiText("Next", "次へ")}` }, (e) => {
-            e.addClass("diff-nav-btn");
-            e.addEventListener("click", () => this.navigateDiff("next"));
-        });
-        this.diffNavIndicator = diffNavContainer.createSpan({ text: "\u2014" });
-        this.diffNavIndicator.addClass("diff-nav-indicator");
+        const presentation = this.getPresentation();
+        this.diffNavIndicator = renderHeader(
+            contentEl,
+            this.filename,
+            presentation.hasPathCaseDifference,
+            (direction) => this.navigateDiff(direction)
+        );
+        this.diffView = renderDiff(contentEl, this.result);
+        renderRevisionInfo(contentEl, this.result, presentation);
+        this.renderActions(contentEl, presentation);
 
-        this.diffView = contentEl.createDiv("");
-        this.diffView.addClass("op-scrollable");
-        this.diffView.addClass("ls-dialog");
-        let diffLength = 0;
-        for (const v of this.result.diff) {
-            const x1 = v[0];
-            const x2 = v[1];
-            diffLength += x2.length;
-            if (diffLength > 100 * 1024) {
-                continue;
-            }
-            if (x1 == DIFF_DELETE) {
-                this.appendDiffFragment(this.diffView, x2, "deleted");
-            } else if (x1 == DIFF_EQUAL) {
-                this.appendDiffFragment(this.diffView, x2, "normal");
-            } else if (x1 == DIFF_INSERT) {
-                this.appendDiffFragment(this.diffView, x2, "added");
-            }
-        }
-
-        const div2 = contentEl.createDiv("");
-        div2.addClass("ls-dialog");
-        const date1 =
-            new Date(this.result.left.mtime).toLocaleString() + (this.result.left.deleted ? ` (${uiText("Deleted", "削除済み")})` : "");
-        const date2 =
-            new Date(this.result.right.mtime).toLocaleString() + (this.result.right.deleted ? ` (${uiText("Deleted", "削除済み")})` : "");
-        this.appendVersionInfo(div2, "deleted", this.localName, date1);
-        this.appendVersionInfo(div2, "added", this.remoteName, date2);
-        const actionContainer = contentEl.createDiv("conflict-action-container");
-        if (this.readOnly) {
-            actionContainer.createEl("button", { text: $msg("Close") }, (e) => {
-                e.addClass("conflict-action-button");
-                e.addEventListener("click", () => this.sendResponse(CANCELLED));
-            });
-        } else {
-            actionContainer.createEl("button", { text: `${uiText("Use this version", "このバージョンを使用")}: ${this.localName}` }, (e) => {
-                e.addClass("conflict-action-button");
-                e.addEventListener("click", () => this.sendResponse(this.result.right.rev));
-            });
-            actionContainer.createEl("button", { text: `${uiText("Use this version", "このバージョンを使用")}: ${this.remoteName}` }, (e) => {
-                e.addClass("conflict-action-button");
-                e.addEventListener("click", () => this.sendResponse(this.result.left.rev));
-            });
-            if (!this.pluginPickMode) {
-                actionContainer.createEl("button", { text: uiText("Concat both", "両方を連結") }, (e) => {
-                    e.addClass("conflict-action-button");
-                    e.addEventListener("click", () => this.sendResponse(LEAVE_TO_SUBSEQUENT));
-                });
-            }
-            actionContainer.createEl(
-                "button",
-                { text: !this.pluginPickMode ? $msg("Not now") : $msg("Cancel") },
-                (e) => {
-                e.addClass("conflict-action-button");
-                e.addEventListener("click", () => this.sendResponse(this.pluginPickMode ? CANCELLED : POSTPONED));
-                }
-            );
-        }
-        if (diffLength > 100 * 1024) {
-            this.diffView.empty();
-            this.diffView.setText(uiText("(Too large diff to display)", "（差分が大きすぎるため表示できません）"));
-        }
         this.resetDiffNavigation();
         this.navigateDiff("next");
     }
 
+    private getPresentation(): ConflictResolveModalPresentation {
+        const { left, right } = this.result;
+        const ordinaryManualMode = !this.pluginPickMode && !this.readOnly;
+        const matchingPaths = haveMatchingRevisionPaths(left.path, right.path, this.pathNormalizationVersion);
+        const [leftRevisionName, rightRevisionName] = ordinaryManualMode
+            ? revisionNames(left.rev, right.rev)
+            : [this.localName, this.remoteName];
+        return {
+            ordinaryManualMode,
+            matchingPaths,
+            showRevisionPaths: ordinaryManualMode && !matchingPaths,
+            hasPathCaseDifference:
+                ordinaryManualMode && hasFilenameCaseConflict(left.path, right.path, this.pathNormalizationVersion),
+            leftRevisionName,
+            rightRevisionName,
+            canConcatFilenameCaseConflict:
+                ordinaryManualMode && canConcatFilenameConflict(this.result, this.pathNormalizationVersion),
+        };
+    }
+
+    private renderActions(contentEl: HTMLElement, presentation: ConflictResolveModalPresentation) {
+        const actionContainer = contentEl.createDiv("conflict-action-container");
+        if (this.readOnly) {
+            this.addActionButton(actionContainer, $msg("Close"), () => this.sendResponse(CANCELLED));
+            return;
+        }
+
+        const { left, right } = this.result;
+        this.addActionButton(
+            actionContainer,
+            uiText("Use ${NAME}", "${NAME} を使用").replace("${NAME}", () => presentation.leftRevisionName),
+            () => this.sendResponse(right.rev)
+        );
+        this.addActionButton(
+            actionContainer,
+            uiText("Use ${NAME}", "${NAME} を使用").replace("${NAME}", () => presentation.rightRevisionName),
+            () => this.sendResponse(left.rev)
+        );
+        if (presentation.ordinaryManualMode && presentation.matchingPaths) {
+            this.addActionButton(actionContainer, uiText("Concat both", "両方を連結"), () => this.sendResponse(LEAVE_TO_SUBSEQUENT));
+        }
+        if (presentation.canConcatFilenameCaseConflict) {
+            this.addActionButton(
+                actionContainer,
+                uiText("Concat both as…", "名前を選んで両方を連結…"),
+                (button) =>
+                    this.showFilenameConcatMenu(button, presentation.leftRevisionName, presentation.rightRevisionName),
+                (button) => button.setAttribute("aria-haspopup", "menu")
+            );
+        }
+        this.addActionButton(
+            actionContainer,
+            !this.pluginPickMode ? $msg("Not now") : $msg("Cancel"),
+            () => this.sendResponse(this.pluginPickMode ? CANCELLED : POSTPONED)
+        );
+    }
+
+    private addActionButton(
+        container: HTMLElement,
+        label: string,
+        onClick: (button: HTMLButtonElement) => void,
+        prepareButton?: (button: HTMLButtonElement) => void
+    ) {
+        container.createEl("button", { text: label }, (button) => {
+            button.addClass("conflict-action-button");
+            prepareButton?.(button);
+            button.addEventListener("click", () => onClick(button));
+        });
+    }
+
+    private showFilenameConcatMenu(button: HTMLButtonElement, leftRevisionName: string, rightRevisionName: string) {
+        if (this.isClosed || this.consumed) return;
+
+        const { left, right } = this.result;
+        const leftPath = left.path;
+        const rightPath = right.path;
+        if (!leftPath || !rightPath) return;
+        this.concatFilenameMenu?.hide();
+        const menuTitle = (path: FilePathWithPrefix, revisionName: string) => {
+            const fragment = createFragment((container) => {
+                const title = container.createSpan({ cls: "conflict-filename-menu-title" });
+                title.createSpan({ cls: "conflict-filename-menu-revision", text: revisionName });
+                title.appendText(" ");
+                title.createSpan({ cls: "conflict-filename-menu-basename", text: getConflictFilename(path) });
+            });
+            return button.ownerDocument.adoptNode(fragment);
+        };
+        const leftMenuTitle = menuTitle(leftPath, leftRevisionName);
+        const rightMenuTitle = menuTitle(rightPath, rightRevisionName);
+        const menu = new Menu();
+        this.concatFilenameMenu = menu;
+        menu.addItem((item) =>
+            item.setTitle(leftMenuTitle).onClick(() => this.sendResponse({ concatWithFilenameFrom: left.rev }))
+        );
+        menu.addItem((item) =>
+            item.setTitle(rightMenuTitle).onClick(() => this.sendResponse({ concatWithFilenameFrom: right.rev }))
+        );
+        menu.onHide(() => {
+            if (this.concatFilenameMenu === menu) this.concatFilenameMenu = undefined;
+        });
+        const buttonRect = button.getBoundingClientRect();
+        menu.showAtPosition({ x: buttonRect.left, y: buttonRect.bottom }, button.ownerDocument);
+    }
+
     sendResponse(result: MergeDialogResult) {
+        if (this.isClosed || this.consumed) return;
         this.response = result;
         this.close();
     }
 
     override onClose() {
         const { contentEl } = this;
+        this.isClosed = true;
+        const concatFilenameMenu = this.concatFilenameMenu;
+        this.concatFilenameMenu = undefined;
+        concatFilenameMenu?.hide();
         contentEl.empty();
         this.eventSubscriptions?.abort();
         this.eventSubscriptions = undefined;
