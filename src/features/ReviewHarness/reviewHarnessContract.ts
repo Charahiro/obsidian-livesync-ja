@@ -37,6 +37,16 @@ export const REVIEW_HARNESS_SCENARIOS = [
         mode: "automatic",
         access: "read-only",
     },
+    {
+        id: "file-content-hash-performance",
+        title: uiText("File content hash performance", "ファイル内容のハッシュ計算速度"),
+        description: uiText(
+            "Compares SHA-256 and xxHash64 on fixed in-memory Blob inputs of 4 KiB, 64 KiB, 1 MiB, and 50 MiB. Input construction is excluded from hash timings; engine initialisation and warm-up are reported separately. Keep Obsidian in the foreground.",
+            "メモリ上の 4 KiB、64 KiB、1 MiB、50 MiB の固定データ（Blob）で SHA-256 と xxHash64 を比較します。入力データの作成時間は計測に含めず、エンジンの初期化とウォームアップの時間は別に表示します。Obsidian を前面に表示したままにしてください。"
+        ),
+        mode: "manual",
+        access: "read-only",
+    },
 ] as const;
 
 export const REVIEW_HARNESS_SCENARIO_IDS = REVIEW_HARNESS_SCENARIOS.map(({ id }) => id);

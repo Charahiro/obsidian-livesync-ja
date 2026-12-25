@@ -1,6 +1,7 @@
 import { uiText } from "@/common/uiText";
 import { remoteFeatureRejectionText } from "@/common/remoteFeatureText";
-import { assessRemoteFeatureDocument } from "@vrtmrz/livesync-commonlib/replication";
+import { assessRemoteFeatureDocument, NFC_PATH_IDENTITY_FEATURE } from "@vrtmrz/livesync-commonlib/replication";
+import { getPathNormalizationVersion } from "@vrtmrz/livesync-commonlib/settings";
 import {
     SYNCINFO_ID,
     VERSIONING_DOCID,
@@ -35,7 +36,7 @@ const REPROCESS_BATCH_SIZE = 100;
 type ReplicateResultProcessorSettings = Pick<
     ObsidianLiveSyncSettings,
     "maxMTimeForReflectEvents" | "suspendParseReplicationResult"
->;
+> & { pathNormalizationVersion?: 0 | 1 };
 type ReplicateResultProcessorServices = Pick<
     LiveSyncBaseCore["services"],
     "appLifecycle" | "database" | "path" | "replication" | "vault"
@@ -287,16 +288,26 @@ export class ReplicateResultProcessor {
         if (change._id === VERSIONING_DOCID || change.type === "versioninfo") {
             this.log(`Version info document received: ${change._id}`, LOG_LEVEL_VERBOSE);
             const assessment = assessRemoteFeatureDocument(change);
-            if (assessment.status !== "supported" && assessment.status !== "older-generation") {
+            const pathIdentityDoesNotMatch =
+                assessment.status === "supported" &&
+                assessment.usedFeatures.includes(NFC_PATH_IDENTITY_FEATURE) !==
+                    (getPathNormalizationVersion(this.context.currentSettings()) === 1);
+            if (
+                (assessment.status !== "supported" && assessment.status !== "older-generation") ||
+                pathIdentityDoesNotMatch
+            ) {
                 // Fence and retire the active publication through its owner.
                 this.context.requestActiveReplicatorRetirement();
-                this.log(
-                    uiText(
-                        "{reason} Update Self-hosted LiveSync before synchronising.",
-                        "{reason} 同期する前にSelf-hosted LiveSyncを更新してください。"
-                    ).replace("{reason}", remoteFeatureRejectionText(assessment)),
-                    LOG_LEVEL_NOTICE
-                );
+                const rejection = pathIdentityDoesNotMatch
+                    ? uiText(
+                          "Local and remote path identity settings do not match. Select the matching mode and Fetch the migrated database before synchronising.",
+                          "ローカルとリモートでパスの識別方式が異なります。同期する前に、リモートと同じ方式を選び、移行済みのデータベースを取得してください。"
+                      )
+                    : uiText(
+                          "{reason} Update Self-hosted LiveSync before synchronising.",
+                          "{reason} 同期する前にSelf-hosted LiveSyncを更新してください。"
+                      ).replace("{reason}", remoteFeatureRejectionText(assessment));
+                this.log(rejection, LOG_LEVEL_NOTICE);
             }
             return true;
         }

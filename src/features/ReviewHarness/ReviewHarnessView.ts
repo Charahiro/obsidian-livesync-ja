@@ -20,6 +20,7 @@ const STATUS_LABELS: Record<ReviewHarnessScenarioStatus, string> = {
 const MODE_LABELS = {
     automatic: `自動`,
     guided: `ガイド付き`,
+    manual: `手動`,
 } as const;
 const ACCESS_LABELS = {
     "dedicated-vault-fixtures": `専用Vault内のテスト用ファイル`,

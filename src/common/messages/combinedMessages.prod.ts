@@ -1320,6 +1320,11 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         zh: "CouchDB 连接调优",
         "zh-tw": "CouchDB 連線調校",
     },
+    "CouchDB only. Version 0 preserves legacy path identity; version 1 uses Unicode NFC. Physical file names stay unchanged. Update every device and stop synchronisation, then Rebuild both databases from a complete authoritative Vault and Fetch on the other devices. Resolve colliding file names first. P2P and Object Storage do not support version 1.":
+        {
+            def: "CouchDB only. Version 0 preserves legacy path identity; version 1 uses Unicode NFC. Physical file names stay unchanged. Update every device and stop synchronisation, then Rebuild both databases from a complete authoritative Vault and Fetch on the other devices. Resolve colliding file names first. P2P and Object Storage do not support version 1.",
+            ja: "CouchDB 専用です。バージョン 0 は従来の方式でパスを識別し、バージョン 1 は Unicode NFC を使用します。実際のファイル名は変わりません。ファイル名の重複は事前に解消してください。すべての端末を更新して同期を停止し、完全なデータがそろった基準の Vault から両方のデータベースを再構築して、ほかの端末で取得してください。P2P とオブジェクトストレージはバージョン 1 に対応していません。",
+        },
     "CouchDB validates the database name when you connect. The name must not be empty.": {
         def: "CouchDB validates the database name when you connect. The name must not be empty.",
         es: "CouchDB valida el nombre de la base de datos al conectar. El nombre no puede estar vacío.",
@@ -3880,6 +3885,10 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         ru: "Позже",
         zh: "稍后",
         "zh-tw": "稍後",
+    },
+    "Legacy path identity": {
+        def: "Legacy path identity",
+        ja: "従来のパス識別方式",
     },
     "Limit: {datetime} ({timestamp})": {
         def: "Limit: {datetime} ({timestamp})",
@@ -7966,6 +7975,10 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         ru: "Путь",
         zh: "路径",
         "zh-tw": "路徑",
+    },
+    "Path identity mode": {
+        def: "Path identity mode",
+        ja: "パスの識別方式",
     },
     "Path Obfuscation": {
         def: "Path Obfuscation",
@@ -14108,6 +14121,10 @@ export const allMessages: Readonly<Record<string, Readonly<Record<string, string
         ru: "Выберите удалённую базу для синхронизации",
         zh: "输入服务器信息",
         "zh-tw": "選擇同步遠端",
+    },
+    "Unicode NFC path identity": {
+        def: "Unicode NFC path identity",
+        ja: "Unicode NFC によるパス識別",
     },
     "Unique name between all synchronized devices. To edit this setting, please disable customization sync once.": {
         def: "Unique name between all synchronized devices. To edit this setting, please disable customization sync once.",
