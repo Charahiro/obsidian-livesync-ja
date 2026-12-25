@@ -7,6 +7,7 @@ import {
     type ObsidianLiveSyncSettings,
     LOG_LEVEL_VERBOSE,
 } from "@vrtmrz/livesync-commonlib/compat/common/types";
+import { OPEN_JOINED_DEVICES } from "@/serviceFeatures/joinedDevicesCommand";
 import { Menu, type ButtonComponent } from "@/deps.ts";
 import { $msg } from "@/common/translation";
 import { uiText } from "@/common/uiText";
@@ -102,6 +103,20 @@ export function paneRemoteConfig(
     paneEl: HTMLElement,
     { addPanel }: PageFunctions
 ): void {
+    new Setting(paneEl)
+        .setName(uiText("Joined devices", "参加端末"))
+        .setDesc(uiText("Review device records for the active CouchDB or Object Storage connection.", "接続中の CouchDB またはオブジェクトストレージに記録された端末を確認します。"))
+        .addButton((button) =>
+            button.setButtonText(uiText("Review devices", "端末を確認")).onClick(async () => {
+                const result = await this.services.UI.commands.invoke(OPEN_JOINED_DEVICES, undefined);
+                if (result.status === "unavailable" || result.value === "unavailable") {
+                    this.services.API.addLog(
+                        uiText("Joined devices are available after database startup with an active CouchDB or Object Storage connection.", "参加端末を確認するには、データベースの起動後に CouchDB またはオブジェクトストレージに接続してください。"),
+                        LOG_LEVEL_NOTICE
+                    );
+                }
+            })
+        );
     {
         /* E2EE */
         const E2EEInitialProps = {

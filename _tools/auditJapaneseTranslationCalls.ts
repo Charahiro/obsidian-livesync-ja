@@ -243,6 +243,8 @@ if (containsJapanese(provisionalSource)) {
 }
 
 const provisional = provisionalKeys();
+// _getMessage prefers catalogue translations when upstream also lists a fallback.
+for (const key of english.keys()) provisional.delete(key);
 const hatchJapaneseText = objectLiteralKeys(
     path.join(root, "src/modules/features/SettingDialogue/PaneHatch.ts"),
     "hatchJapaneseText"
