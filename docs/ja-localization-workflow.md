@@ -38,6 +38,30 @@ node --version
 npm.cmd --version
 ```
 
+From 1.0.37, the unit tests run upstream CLI workflow steps with Bash and jq.
+Keep upstream-only CLI and Pages workflows in `test/fixtures/upstream-workflows`
+so the tests can read them without enabling publication in the fork. Continue
+to test the active `unit-ci.yml` in `.github/workflows`.
+
+For the unit test shell only, select Git for Windows' `usr\bin` directory
+and jq. The Git Bash launcher in `Git\bin` can place the real Git executable
+ahead of the test double. Install jq with `mise.exe install jq@1.8.1` if
+it is missing. No global activation is needed.
+
+```powershell
+$gitTools = Join-Path $env:ProgramFiles 'Git\usr\bin'
+$jqDir = mise.exe where jq@1.8.1
+if ($LASTEXITCODE -ne 0) { throw 'Cannot locate jq.' }
+$env:Path = "$gitTools;$jqDir;$env:Path"
+# Avoid abbreviated paths when Node.js watches temporary Vaults.
+$env:TEMP = $env:TMP = (Get-Item -LiteralPath $env:TEMP).FullName
+npm.cmd run test:unit
+```
+
+If the sandbox denies Git Bash access to its shared objects or blocks the
+creation of test junctions, request approval to run the same suite outside
+the sandbox. Keep the publication on hold until the complete suite passes.
+
 For 1.0.34 and subsequent changes to settings import, export, or persistence,
 run the real Markdown round trip after the production build. Use a separate
 shell for this step. Leave any running personal Obsidian session alone.
