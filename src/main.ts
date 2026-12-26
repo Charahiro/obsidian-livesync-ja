@@ -1,3 +1,4 @@
+import { uiText } from "@/common/uiText";
 import { useReflectionRecoveryReview } from "./serviceFeatures/replication/reflectionRecoveryReview";
 import type { ReplicationSchedulingViews } from "./serviceFeatures/replicationScheduling";
 import { useP2PSettingsPreparation } from "@/serviceFeatures/useP2PSettingsPreparation";
@@ -278,7 +279,10 @@ export default class ObsidianLiveSyncPlugin extends Plugin {
         void withOwnedResource(this.core.getModule(ModuleLog).logResource, () =>
             this.core.services.control.onUnload().catch((error) => {
                 this.core.services.API.addLog(
-                    "Failed to unload Self-hosted LiveSync: " + String(error),
+                    uiText(
+                        "Failed to unload Self-hosted LiveSync: ",
+                        "Self-hosted LiveSync をアンロードできませんでした："
+                    ) + String(error),
                     LOG_LEVEL_URGENT,
                     "shutdown"
                 );

@@ -1,3 +1,4 @@
+import { uiText } from "@/common/uiText";
 import type { IDBKeyValueDatabase } from "@/common/KeyValueDBv2";
 import {
     LOG_LEVEL_NOTICE,
@@ -115,7 +116,10 @@ export class ObsidianPendingStorageEventStore implements PendingStorageEventStor
             if (!this.reportedInvalidLegacySnapshot) {
                 this.reportedInvalidLegacySnapshot = true;
                 this.api.addLog(
-                    "LiveSync ignored an unexpected item while restoring pending file changes.",
+                    uiText(
+                        "LiveSync ignored an unexpected item while restoring pending file changes.",
+                        "保留中のファイル変更を復元する際に、想定外の項目を無視しました。"
+                    ),
                     LOG_LEVEL_NOTICE
                 );
             }

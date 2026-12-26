@@ -64,7 +64,7 @@ import { withScope } from "octagonal-wheels/resource/scope";
 import { EVENT_REQUEST_OPEN_PLUGIN_SYNC_DIALOG, eventHub } from "@/common/events.ts";
 import { PluginDialogModal } from "./PluginDialogModal.ts";
 import { $msg } from "@/common/translation";
-import { uiText } from "@/common/uiText";
+import { uiText, uiFormat } from "@/common/uiText";
 import type { InjectableServiceHub } from "@vrtmrz/livesync-commonlib/compat/services/implements/injectable/InjectableServiceHub";
 import type { LiveSyncCore } from "@/main.ts";
 import { LiveSyncError } from "@vrtmrz/livesync-commonlib/compat/common/LSError";
@@ -809,7 +809,10 @@ export class ConfigSync extends LiveSyncCommands {
     async migrateV1ToV2(showMessage: boolean, entry: AnyEntry): Promise<void> {
         const v1Path = entry.path;
         if (this.isDatabaseEntryExcludedFromConfigSync(v1Path)) return;
-        this._log(`Migrating ${entry.path} to V2`, showMessage ? LOG_LEVEL_NOTICE : LOG_LEVEL_INFO);
+        this._log(
+            uiFormat("Migrating {0} to V2", "{0} を V2 に移行しています…", entry.path),
+            showMessage ? LOG_LEVEL_NOTICE : LOG_LEVEL_INFO
+        );
         if (entry.deleted) {
             this._log(`The entry ${v1Path} is already deleted`, LOG_LEVEL_VERBOSE);
             return;
@@ -886,7 +889,7 @@ export class ConfigSync extends LiveSyncCommands {
         if (deleted) {
             this._log(`Deleted ${v1Path} successfully`, LOG_LEVEL_INFO);
         } else if (!this.isDatabaseEntryExcludedFromConfigSync(v1Path)) {
-            this._log(`Failed to delete ${v1Path}`, LOG_LEVEL_NOTICE);
+            this._log(uiFormat("Failed to delete {0}", "{0} を削除できませんでした。", v1Path), LOG_LEVEL_NOTICE);
         }
     }
 
@@ -948,7 +951,13 @@ export class ConfigSync extends LiveSyncCommands {
         this._log(`Comparing: ${dataA.documentPath} <-> ${dataB.documentPath}`, LOG_LEVEL_VERBOSE);
         if (!fileA || !fileB || fileA.filename !== filename || fileB.filename !== filename) {
             this._log(
-                `Could not load ${dataA.name} for comparison: ${!fileA ? dataA.term : ""}${!fileB ? dataB.term : ""}`,
+                uiFormat(
+                    "Could not load {0} for comparison: {1}{2}",
+                    "比較用に {0} を読み込めませんでした：{1}{2}",
+                    dataA.name,
+                    !fileA ? dataA.term : "",
+                    !fileB ? dataB.term : ""
+                ),
                 LOG_LEVEL_NOTICE
             );
             return false;
@@ -1117,7 +1126,10 @@ export class ConfigSync extends LiveSyncCommands {
                 await this.storeCustomisationFileV2(path, this.services.setting.getDeviceAndVaultName());
             }
         } catch (ex) {
-            this._log(`Applying ${data.displayName || data.name}.. Failed`, LOG_LEVEL_NOTICE);
+            this._log(
+                uiFormat("Applying {0}.. Failed", "{0} を適用できませんでした。", data.displayName || data.name),
+                LOG_LEVEL_NOTICE
+            );
             this._log(ex, LOG_LEVEL_VERBOSE);
             return false;
         }
@@ -1160,7 +1172,10 @@ export class ConfigSync extends LiveSyncCommands {
             await this.storeCustomizationFiles(uPath);
             await this.updatePluginList(true, uPath);
             await delay(100);
-            this._log(`Config ${data.displayName || data.name} has been applied`, LOG_LEVEL_NOTICE);
+            this._log(
+                uiFormat("Config {0} has been applied", "設定「{0}」を適用しました。", data.displayName || data.name),
+                LOG_LEVEL_NOTICE
+            );
             if (data.category == "PLUGIN_DATA" || data.category == "PLUGIN_MAIN") {
                 const pluginManager = getObsidianCommunityPluginManager(this.app);
                 const pluginManifest = pluginManager.manifests.find(
@@ -1170,14 +1185,14 @@ export class ConfigSync extends LiveSyncCommands {
                 );
                 if (pluginManifest) {
                     this._log(
-                        `Unloading plugin: ${pluginManifest.name}`,
+                        uiFormat("Unloading plugin: {0}", "プラグインをアンロードしています：{0}", pluginManifest.name),
                         LOG_LEVEL_NOTICE,
                         "plugin-reload-" + pluginManifest.id
                     );
                     await pluginManager.unloadPlugin(pluginManifest.id);
                     await pluginManager.loadPlugin(pluginManifest.id);
                     this._log(
-                        `Plugin reloaded: ${pluginManifest.name}`,
+                        uiFormat("Plugin reloaded: {0}", "プラグインを再読み込みしました：{0}", pluginManifest.name),
                         LOG_LEVEL_NOTICE,
                         "plugin-reload-" + pluginManifest.id
                     );
@@ -1215,13 +1230,23 @@ export class ConfigSync extends LiveSyncCommands {
                 // await this.deleteConfigOnDatabase(data.documentPath);
                 // await this.updatePluginList(false, data.documentPath);
                 this._log(
-                    `Deleted: ${data.category}/${data.name} of ${data.category} (${delList.length} items)`,
+                    uiFormat(
+                        "Deleted: {0}/{1} of {2} ({3} items)",
+                        "削除しました：{0}/{1}（{2}、{3} 件）",
+                        data.category,
+                        data.name,
+                        data.category,
+                        delList.length
+                    ),
                     LOG_LEVEL_NOTICE
                 );
             }
             return true;
         } catch (ex) {
-            this._log(`Failed to delete: ${data.documentPath}`, LOG_LEVEL_NOTICE);
+            this._log(
+                uiFormat("Failed to delete: {0}", "削除できませんでした：{0}", data.documentPath),
+                LOG_LEVEL_NOTICE
+            );
             this._log(ex, LOG_LEVEL_VERBOSE);
             return false;
         }
@@ -1703,7 +1728,7 @@ export class ConfigSync extends LiveSyncCommands {
     async scanAllConfigFiles(showMessage: boolean) {
         await shareRunningResult("scanAllConfigFiles", async () => {
             const logLevel = showMessage ? LOG_LEVEL_NOTICE : LOG_LEVEL_INFO;
-            this._log("Scanning customizing files.", logLevel, "scan-all-config");
+            this._log(uiText("Scanning customizing files.", "カスタマイズファイルをスキャンしています。"), logLevel, "scan-all-config");
             const term = this.services.setting.getDeviceAndVaultName();
             if (term == "") {
                 this._log($msg("We have to configure the device name"), LOG_LEVEL_NOTICE);
@@ -1877,7 +1902,10 @@ export class ConfigSync extends LiveSyncCommands {
     private _allSuspendExtraSync(): Promise<boolean> {
         if (this.core.settings.usePluginSync || this.core.settings.autoSweepPlugins) {
             this._log(
-                "Customisation sync have been temporarily disabled. Please enable them after the fetching, if you need them.",
+                uiText(
+                    "Customisation sync have been temporarily disabled. Please enable them after the fetching, if you need them.",
+                    "カスタマイズ同期を一時的に無効にしました。必要な場合は取得後に再度有効にしてください。"
+                ),
                 LOG_LEVEL_NOTICE
             );
             this.core.settings.usePluginSync = false;
@@ -1907,7 +1935,7 @@ export class ConfigSync extends LiveSyncCommands {
                 let name = await this.core.confirm.askString(
                     $msg("Device name"),
                     $msg("Please set this device name"),
-                    `desktop`
+                    $msg("desktop")
                 );
                 if (!name) {
                     if (Platform.isAndroidApp) {

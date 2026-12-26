@@ -1,3 +1,4 @@
+import { uiText } from "@/common/uiText";
 import {
     computed,
     reactive,
@@ -337,7 +338,7 @@ export class ModuleLog extends AbstractObsidianModule {
         if (!thisFile) return { kind: "none", message: "" };
         const validPath = isValidPath(thisFile.path);
         if (!validPath) {
-            reason.push("This file has an invalid path under the current settings");
+            reason.push(uiText("This file has an invalid path under the current settings", "現在の設定ではこのファイルのパスは無効です"));
         } else {
             // The most narrow check: Filename validity on Windows
             const validOnWindows = isValidFilenameInWidows(thisFile.name);
@@ -348,7 +349,12 @@ export class ModuleLog extends AbstractObsidianModule {
             if (!validOnDarwin) labels.push("🍎");
             if (!validOnAndroid) labels.push("🤖");
             if (labels.length > 0) {
-                reasonWarn.push("Some platforms may be unable to process this file correctly: " + labels.join(" "));
+                reasonWarn.push(
+                    uiText(
+                        "Some platforms may be unable to process this file correctly: ",
+                        "次の環境ではこのファイルを正しく処理できない可能性があります："
+                    ) + labels.join(" ")
+                );
             }
         }
         const oversizedPathComponents = findPathComponentsExceedingUtf8Limit(thisFile.path);
@@ -365,17 +371,22 @@ export class ModuleLog extends AbstractObsidianModule {
                 .map((e) => e.path)
                 .filter((e) => e.toLowerCase() == thisFile.path.toLowerCase());
             if (f.length > 1) {
-                reason.push("There are multiple files with the same name (case-insensitive match)");
+                reason.push(
+                    uiText(
+                        "There are multiple files with the same name (case-insensitive match)",
+                        "大文字と小文字を区別しない場合に同名になるファイルが複数あります"
+                    )
+                );
             }
         }
         if (!(await this.services.vault.isTargetFile(thisFile.path))) {
-            reason.push("This file is ignored by the ignore rules");
+            reason.push(uiText("This file is ignored by the ignore rules", "除外規則によりこのファイルは同期されません"));
         }
         if (this.services.vault.isFileSizeTooLarge(thisFile.stat.size)) {
-            reason.push("This file size exceeds the configured limit");
+            reason.push(uiText("This file size exceeds the configured limit", "このファイルのサイズは設定した上限を超えています"));
         }
-        const result = reason.length > 0 ? "Not synchronised: " + reason.join(", ") : "";
-        const warnResult = reasonWarn.length > 0 ? "Warning: " + reasonWarn.join(", ") : "";
+        const result = reason.length > 0 ? uiText("Not synchronised: ", "同期対象外：") + reason.join(", ") : "";
+        const warnResult = reasonWarn.length > 0 ? uiText("Warning: ", "警告：") + reasonWarn.join(", ") : "";
         const message = [result, warnResult].filter((e) => e).join("\n");
         if (reason.length > 0) return { kind: "excluded", message };
         if (reasonWarn.length > 0) return { kind: "warning", message };
@@ -521,9 +532,12 @@ export class ModuleLog extends AbstractObsidianModule {
 # ---- Debug Info Dump ----
 ${stringifyYaml(info)}
 \`\`\`\``;
-                if (await this.services.UI.promptCopyToClipboard("Debug info", yaml)) {
+                if (await this.services.UI.promptCopyToClipboard(uiText("Debug info", "デバッグ情報"), yaml)) {
                     new Notice(
-                        "Debug info copied to clipboard. You can paste it in the issue. Be careful as it may contain sensitive information, review it before sharing."
+                        uiText(
+                            "Debug info copied to clipboard. You can paste it in the issue. Be careful as it may contain sensitive information, review it before sharing.",
+                            "デバッグ情報をクリップボードにコピーしました。Issue に貼り付けられます。機密情報が含まれている可能性があるため、共有前に内容を確認してください。"
+                        )
                     );
                 }
             },

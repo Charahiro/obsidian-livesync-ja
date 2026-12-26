@@ -285,7 +285,7 @@
     <input
         type="text"
         name="p2p-room-id"
-        placeholder="123-456-789-abc"
+        placeholder={uiText("123-456-789-abc", "例：123-456-789-abc")}
         autocorrect="off"
         autocapitalize="off"
         spellcheck="false"
@@ -312,7 +312,7 @@
     <input
         type="text"
         name="p2p-device-peer-id"
-        placeholder="main-iphone16"
+        placeholder={uiText("main-iphone16", "例：main-iphone16")}
         autocorrect="off"
         autocapitalize="off"
         spellcheck="false"

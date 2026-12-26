@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { currentLang, setLang } from "@/common/translation";
 import { parse, stringify } from "yaml";
 import {
     DEFAULT_SETTINGS,
@@ -204,7 +205,13 @@ describe("ModuleObsidianSettingsAsMarkdown", () => {
         expect(secrets.filter((value) => content.includes(value))).toEqual([]);
     });
 
-    it("retains local connections when importing ordinary settings", async () => {
+    it.each([
+        ["def", "Apply Settings"],
+        ["ja", "設定を適用"],
+    ] as const)("retains local connections when importing ordinary settings in %s", async (lang, label) => {
+        const previous = currentLang;
+        onTestFinished(() => setLang(previous));
+        setLang(lang);
         const filename = "LiveSync/synthetic-settings.md";
         const activeUri = ConnectionStringParser.serialize({
             type: "s3",
@@ -273,7 +280,10 @@ describe("ModuleObsidianSettingsAsMarkdown", () => {
         };
         let openApplyDialogue: ((anchor: HTMLAnchorElement) => void) | undefined;
         let applySettings: (() => void) | undefined;
-        const askSelectStringDialogue = vi.fn(async () => "Apply settings");
+        const askSelectStringDialogue = vi.fn(async (_message: string, choices: string[]) => {
+            expect(choices).toContain(label);
+            return label;
+        });
         const applyExternalSettings = vi.fn(async (_settings: ObsidianLiveSyncSettings) => undefined);
         const module = Object.assign(Object.create(ModuleObsidianSettingsAsMarkdown.prototype), {
             core: {

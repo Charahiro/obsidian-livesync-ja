@@ -10,7 +10,7 @@ import {
 import { OPEN_JOINED_DEVICES } from "@/serviceFeatures/joinedDevices/command";
 import { Menu, type ButtonComponent } from "@/deps.ts";
 import { $msg } from "@/common/translation";
-import { uiText } from "@/common/uiText";
+import { uiText, uiFormat } from "@/common/uiText";
 import { LiveSyncSetting as Setting } from "./LiveSyncSetting.ts";
 import type { ObsidianLiveSyncSettingTab } from "./ObsidianLiveSyncSettingTab.ts";
 import {
@@ -345,7 +345,10 @@ export function paneRemoteConfig(
                 try {
                     parsed = ConnectionStringParser.parse(trimmedURI);
                 } catch (ex) {
-                    this.services.API.addLog(`Failed to import remote configuration!`, LOG_LEVEL_NOTICE);
+                    this.services.API.addLog(
+                        uiText("Failed to import remote configuration!", "リモート設定のインポートに失敗しました。"),
+                        LOG_LEVEL_NOTICE
+                    );
                     this.services.API.addLog(ex, LOG_LEVEL_VERBOSE);
                     return;
                 }
@@ -395,7 +398,7 @@ export function paneRemoteConfig(
 
                     if (config.id === this.editingSettings.activeConfigurationId) {
                         row.nameEl.addClass("sls-active-remote-name");
-                        row.nameEl.appendText(" (Active)");
+                        row.nameEl.appendText(" " + $msg("(Active)"));
                     }
 
                     row.addButton((btn) =>
@@ -405,7 +408,11 @@ export function paneRemoteConfig(
                                 parsed = ConnectionStringParser.parse(config.uri);
                             } catch (ex) {
                                 this.services.API.addLog(
-                                    `Failed to parse remote configuration '${config.id}' for editing!`,
+                                    uiFormat(
+                                        "Failed to parse remote configuration '{0}' for editing!",
+                                        "編集するリモート設定「{0}」を解析できませんでした。",
+                                        config.id
+                                    ),
                                     LOG_LEVEL_NOTICE
                                 );
                                 this.services.API.addLog(ex, LOG_LEVEL_VERBOSE);
@@ -487,7 +494,7 @@ export function paneRemoteConfig(
                                         const nextName = await this.services.UI.confirm.askString(
                                             $msg("Duplicate remote"),
                                             $msg("Display name"),
-                                            `${config.name} (Copy)`
+                                            uiFormat("{0} (Copy)", "{0}（コピー）", config.name)
                                         );
                                         if (nextName === false) {
                                             return;
@@ -500,7 +507,8 @@ export function paneRemoteConfig(
                                         nextConfigs[nextId] = {
                                             ...config,
                                             id: nextId,
-                                            name: nextName.trim() || `${config.name} (Copy)`,
+                                            name:
+                                                nextName.trim() || uiFormat("{0} (Copy)", "{0}（コピー）", config.name),
                                         };
                                         this.editingSettings.remoteConfigurations = nextConfigs;
                                         await persistRemoteConfigurations();
@@ -516,7 +524,11 @@ export function paneRemoteConfig(
                                                 parsed = ConnectionStringParser.parse(config.uri);
                                             } catch (ex) {
                                                 this.services.API.addLog(
-                                                    `Failed to parse remote configuration '${config.id}' for fetching settings!`,
+                                                    uiFormat(
+                                                        "Failed to parse remote configuration '{0}' for fetching settings!",
+                                                        "設定を取得するリモート設定「{0}」を解析できませんでした。",
+                                                        config.id
+                                                    ),
                                                     LOG_LEVEL_NOTICE
                                                 );
                                                 this.services.API.addLog(ex, LOG_LEVEL_VERBOSE);

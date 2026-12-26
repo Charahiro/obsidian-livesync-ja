@@ -1,3 +1,4 @@
+import { uiText } from "@/common/uiText";
 import { createCommandCheck } from "@vrtmrz/obsidian-plugin-kit/command";
 import { LOG_LEVEL_NOTICE } from "octagonal-wheels/common/logger";
 import { fireAndForget } from "octagonal-wheels/promises";
@@ -85,10 +86,10 @@ export function useBasicCommandsFeature(host: BasicCommandsHost): void {
                 const settings = services.setting.currentSettings();
                 if (settings.liveSync) {
                     settings.liveSync = false;
-                    log("LiveSync Disabled.", LOG_LEVEL_NOTICE);
+                    log(uiText("LiveSync Disabled.", "LiveSync を無効にしました。"), LOG_LEVEL_NOTICE);
                 } else {
                     settings.liveSync = true;
-                    log("LiveSync Enabled.", LOG_LEVEL_NOTICE);
+                    log(uiText("LiveSync Enabled.", "LiveSync を有効にしました。"), LOG_LEVEL_NOTICE);
                 }
                 await services.control.applySettings();
                 await services.setting.saveSettingData();
@@ -101,10 +102,10 @@ export function useBasicCommandsFeature(host: BasicCommandsHost): void {
             callback: async () => {
                 if (services.appLifecycle.isSuspended()) {
                     services.appLifecycle.setSuspended(false);
-                    log("Self-hosted LiveSync resumed", LOG_LEVEL_NOTICE);
+                    log(uiText("Self-hosted LiveSync resumed", "Self-hosted LiveSync を再開しました。"), LOG_LEVEL_NOTICE);
                 } else {
                     services.appLifecycle.setSuspended(true);
-                    log("Self-hosted LiveSync suspended", LOG_LEVEL_NOTICE);
+                    log(uiText("Self-hosted LiveSync suspended", "Self-hosted LiveSync を一時停止しました。"), LOG_LEVEL_NOTICE);
                 }
                 await services.control.applySettings();
                 await services.setting.saveSettingData();

@@ -1,3 +1,4 @@
+import { uiText, uiFormat } from "@/common/uiText";
 import { sizeToHumanReadable } from "octagonal-wheels/number";
 import { $msg } from "@/common/translation";
 import {
@@ -80,7 +81,7 @@ export class LocalDatabaseMaintenance extends LiveSyncCommands {
     }
     async allChunks(includeDeleted: boolean = false) {
         const p = this._progress("", LOG_LEVEL_NOTICE);
-        p.log("Retrieving chunks informations..");
+        p.log(uiText("Retrieving chunks informations..", "チャンク情報を取得しています…"));
         try {
             const ret = await this.localDatabase.allChunks(includeDeleted);
             return ret;
@@ -95,7 +96,7 @@ export class LocalDatabaseMaintenance extends LiveSyncCommands {
         this.localDatabase.clearCaches();
     }
 
-    async confirm(title: string, message: string, affirmative = "Yes", negative = "No") {
+    async confirm(title: string, message: string, affirmative = uiText("Yes", "はい"), negative = uiText("No", "いいえ")) {
         return (
             (await this.core.confirm.askSelectStringDialogue(message, [affirmative, negative], {
                 title,
@@ -118,7 +119,7 @@ export class LocalDatabaseMaintenance extends LiveSyncCommands {
      * Resurrect deleted chunks that are still used in the database.
      */
     async resurrectChunks() {
-        if (!(await this.ensureAvailable("Resurrect Chunks"))) return;
+        if (!(await this.ensureAvailable(uiText("Resurrect Chunks", "チャンクを復元")))) return;
         const { used, existing } = await this.allChunks(true);
         const excessiveDeletions = [...existing]
             .filter(([key, e]) => e._deleted)
@@ -162,19 +163,24 @@ export class LocalDatabaseMaintenance extends LiveSyncCommands {
             this._notice(`復元できるチャンクはありません。`);
             return;
         }
-        const message = `We have following chunks that are deleted but still used in the database.
-
-- Completely lost chunks: ${completelyLostChunks.length}
-- Resurrectable chunks: ${resurrectChunks.length}
-
-Do you want to resurrect these chunks?`;
-        if (await this.confirm("Resurrect Chunks", message, "Resurrect", "Cancel")) {
+        const message = uiFormat(
+            "We have following chunks that are deleted but still used in the database.\n\n- Completely lost chunks: {0}\n- Resurrectable chunks: {1}\n\nDo you want to resurrect these chunks?",
+            "削除済みのチャンクのうち、データベースでまだ使用されているものがあります。\n\n- 完全に失われたチャンク：{0} 件\n- 復元できるチャンク：{1} 件\n\n復元できるチャンクを復元しますか？",
+            completelyLostChunks.length,
+            resurrectChunks.length
+        );
+        if (
+            await this.confirm(
+                uiText("Resurrect Chunks", "チャンクを復元"),
+                message,
+                uiText("Resurrect", "復元"),
+                $msg("Cancel")
+            )
+        ) {
             const result = await this.database.bulkDocs(resurrectChunks);
             this.clearHash();
             const resurrectedChunks = result.filter((e) => "ok" in e).map((e) => e.id);
-            this._notice(
-                `復元したチャンク：${`${resurrectedChunks.length}`} / ${`${resurrectChunks.length}`}`
-            );
+            this._notice(`復元したチャンク：${`${resurrectedChunks.length}`} / ${`${resurrectChunks.length}`}`);
         } else {
             this._notice(`復元操作をキャンセルしました。`);
         }
@@ -185,39 +191,40 @@ Do you want to resurrect these chunks?`;
      * After this, chunks that are used in the deleted files become ready for compaction.
      */
     async commitFileDeletion() {
-        if (!(await this.ensureAvailable("Delete Files"))) return;
+        if (!(await this.ensureAvailable(uiText("Delete Files", "ファイルを削除")))) return;
         const p = this._progress("", LOG_LEVEL_NOTICE);
-        p.log("Searching for deleted files..");
+        p.log(uiText("Searching for deleted files..", "削除済みファイルを検索しています…"));
         const docs = await this.database.allDocs<MetaEntry>({ include_docs: true });
         const deletedDocs = docs.rows.filter(
             (e) => (e.doc?.type == "newnote" || e.doc?.type == "plain") && e.doc?.deleted
         );
         if (deletedDocs.length == 0) {
-            p.done("No deleted files found.");
+            p.done(uiText("No deleted files found.", "削除済みのファイルはありません。"));
             return;
         }
-        p.log(`Found ${deletedDocs.length} deleted files.`);
+        p.log(uiFormat("Found {0} deleted files.", "削除済みファイルが {0} 件見つかりました。", deletedDocs.length));
 
-        const message = `We have following files that are marked as deleted.
-
-- Deleted files: ${deletedDocs.length}
-
-Are you sure to delete these files permanently?
-
-Note: **Make sure to synchronise all devices before deletion.**
-
-> [!Note]
-> This operation affects the database permanently. Deleted files will not be recovered after this operation.
-> And, the chunks that are used in the deleted files will be ready for compaction.`;
+        const message = uiFormat(
+            "We have following files that are marked as deleted.\n\n- Deleted files: {0}\n\nAre you sure to delete these files permanently?\n\nNote: **Make sure to synchronise all devices before deletion.**\n\n> [!Note]\n> This operation affects the database permanently. Deleted files will not be recovered after this operation.\n> And, the chunks that are used in the deleted files will be ready for compaction.",
+            "削除済みのファイルが {0} 件あります。\n\nこれらのファイルを完全に削除しますか？\n\n**削除する前に必ずすべての端末を同期してください。**\n\n> [!Note]\n> この操作はデータベースを恒久的に変更します。削除したファイルは復元できません。\n> 削除したファイルで使用していたチャンクは圧縮処理の対象になります。",
+            deletedDocs.length
+        );
 
         const deletingDocs = deletedDocs.map((e) => ({ ...e.doc, _deleted: true }) as MetaEntry);
 
-        if (await this.confirm("Delete Files", message, "Delete", "Cancel")) {
+        if (await this.confirm(uiText("Delete Files", "ファイルを削除"), message, $msg("Delete"), $msg("Cancel"))) {
             const result = await this.database.bulkDocs(deletingDocs);
             this.clearHash();
-            p.done(`Deleted ${result.filter((e) => "ok" in e).length} / ${deletedDocs.length} files.`);
+            p.done(
+                uiFormat(
+                    "Deleted {0} / {1} files.",
+                    "ファイルを {0} / {1} 件削除しました。",
+                    result.filter((e) => "ok" in e).length,
+                    deletedDocs.length
+                )
+            );
         } else {
-            p.done("Deletion operation is cancelled.");
+            p.done(uiText("Deletion operation is cancelled.", "削除をキャンセルしました。"));
         }
     }
     /**
@@ -227,28 +234,24 @@ Note: **Make sure to synchronise all devices before deletion.**
      * It is recommended to compact the database after this operation (History should be kept once before compaction).
      */
     async commitChunkDeletion() {
-        if (!(await this.ensureAvailable("Delete Chunks"))) return;
+        if (!(await this.ensureAvailable(uiText("Delete Chunks", "チャンクを削除")))) return;
         const { existing } = await this.allChunks(true);
         const deletedChunks = [...existing].filter(([key, e]) => e._deleted && e.data !== "").map(([key, e]) => e);
         const deletedNotVacantChunks = deletedChunks.map((e) => ({ ...e, data: "", _deleted: true }));
         const size = deletedChunks.reduce((acc, e) => acc + e.data.length, 0);
         const humanSize = sizeToHumanReadable(size);
-        const message = `We have following chunks that are marked as deleted.
-
-- Deleted chunks: ${deletedNotVacantChunks.length} (${humanSize})
-
-Are you sure to delete these chunks permanently?
-
-Note: **Make sure to synchronise all devices before deletion.**
-
-> [!Note]
-> This operation finally reduces the capacity of the remote.`;
+        const message = uiFormat(
+            "We have following chunks that are marked as deleted.\n\n- Deleted chunks: {0} ({1})\n\nAre you sure to delete these chunks permanently?\n\nNote: **Make sure to synchronise all devices before deletion.**\n\n> [!Note]\n> This operation finally reduces the capacity of the remote.",
+            "削除済みのチャンクが {0} 件（{1}）あります。\n\nこれらのチャンクを完全に削除しますか？\n\n**削除する前に必ずすべての端末を同期してください。**\n\n> [!Note]\n> この操作でリモートの使用容量が減少します。",
+            deletedNotVacantChunks.length,
+            humanSize
+        );
 
         if (deletedNotVacantChunks.length == 0) {
             this._notice(`削除済みのチャンクはありません。`);
             return;
         }
-        if (await this.confirm("Delete Chunks", message, "Delete", "Cancel")) {
+        if (await this.confirm(uiText("Delete Chunks", "チャンクを削除"), message, $msg("Delete"), $msg("Cancel"))) {
             const result = await this.database.bulkDocs(deletedNotVacantChunks);
             this.clearHash();
             this._notice(
@@ -264,7 +267,7 @@ Note: **Make sure to synchronise all devices before deletion.**
      * Make sure all devices are synchronized before running this method.
      */
     async markUnusedChunks() {
-        if (!(await this.ensureAvailable("Mark unused chunks"))) return;
+        if (!(await this.ensureAvailable(uiText("Mark unused chunks", "未使用のチャンクに印を付ける")))) return;
         const { used, existing } = await this.allChunks();
         const existChunks = [...existing];
         const unusedChunks = existChunks.filter(([key, e]) => !used.has(e._id)).map(([key, e]) => e);
@@ -278,18 +281,21 @@ Note: **Make sure to synchronise all devices before deletion.**
             this._notice(`未使用のチャンクはありません。`);
             return;
         }
-        const message = `We have following chunks that are not used from any files.
+        const message = uiFormat(
+            "We have following chunks that are not used from any files.\n\n- Chunks: {0} ({1})\n\nAre you sure to mark these chunks to be deleted?\n\nNote: **Make sure to synchronise all devices before deletion.**\n\n> [!Note]\n> This operation will not reduces the capacity of the remote until permanent deletion.",
+            "どのファイルからも参照されていないチャンクが {0} 件（{1}）あります。\n\nこれらのチャンクに削除の印を付けますか？\n\n**削除する前に必ずすべての端末を同期してください。**\n\n> [!Note]\n> 完全に削除するまでリモートの使用容量は減りません。",
+            deleteChunks.length,
+            humanSize
+        );
 
-- Chunks: ${deleteChunks.length} (${humanSize})
-
-Are you sure to mark these chunks to be deleted?
-
-Note: **Make sure to synchronise all devices before deletion.**
-
-> [!Note]
-> This operation will not reduces the capacity of the remote until permanent deletion.`;
-
-        if (await this.confirm("Mark unused chunks", message, "Mark", "Cancel")) {
+        if (
+            await this.confirm(
+                uiText("Mark unused chunks", "未使用のチャンクに印を付ける"),
+                message,
+                uiText("Mark", "印を付ける"),
+                $msg("Cancel")
+            )
+        ) {
             const result = await this.database.bulkDocs(deleteChunks);
             this.clearHash();
             this._notice(
@@ -299,7 +305,7 @@ Note: **Make sure to synchronise all devices before deletion.**
     }
 
     async removeUnusedChunks() {
-        if (!(await this.ensureAvailable("Delete unused chunks"))) return;
+        if (!(await this.ensureAvailable(uiText("Delete unused chunks", "未使用のチャンクを削除")))) return;
         const { used, existing } = await this.allChunks();
         const existChunks = [...existing];
         const unusedChunks = existChunks.filter(([key, e]) => !used.has(e._id)).map(([key, e]) => e);
@@ -314,18 +320,21 @@ Note: **Make sure to synchronise all devices before deletion.**
             this._notice(`未使用のチャンクはありません。`);
             return;
         }
-        const message = `We have following chunks that are not used from any files.
+        const message = uiFormat(
+            'We have following chunks that are not used from any files.\n\n- Chunks: {0} ({1})\n\nAre you sure to delete these chunks?\n\nNote: **Make sure to synchronise all devices before deletion.**\n\n> [!Note]\n> Chunks referenced from deleted files are not deleted. Please run "Commit File Deletion" before this operation.',
+            "どのファイルからも参照されていないチャンクが {0} 件（{1}）あります。\n\nこれらのチャンクを削除しますか？\n\n**削除する前に必ずすべての端末を同期してください。**\n\n> [!Note]\n> 削除済みのファイルが参照するチャンクは削除されません。先にファイルの削除を確定してください。",
+            deleteChunks.length,
+            humanSize
+        );
 
-- Chunks: ${deleteChunks.length} (${humanSize})
-
-Are you sure to delete these chunks?
-
-Note: **Make sure to synchronise all devices before deletion.**
-
-> [!Note]
-> Chunks referenced from deleted files are not deleted. Please run "Commit File Deletion" before this operation.`;
-
-        if (await this.confirm("Mark unused chunks", message, "Mark", "Cancel")) {
+        if (
+            await this.confirm(
+                uiText("Mark unused chunks", "未使用のチャンクに印を付ける"),
+                message,
+                uiText("Mark", "印を付ける"),
+                $msg("Cancel")
+            )
+        ) {
             const result = await this.database.bulkDocs(deleteChunks);
             this._notice(
                 `削除したチャンク：${`${result.filter((e) => "ok" in e).length}`} / ${`${deleteChunks.length}`}`
@@ -359,7 +368,7 @@ Note: **Make sure to synchronise all devices before deletion.**
      * Note that this only able to perform without Fetch chunks on demand.
      */
     async trackChanges(fromStart: boolean = false, showNotice: boolean = false) {
-        if (!(await this.ensureAvailable("Track chunk usage"))) return;
+        if (!(await this.ensureAvailable(uiText("Track chunk usage", "チャンクの使用状況を追跡")))) return;
         const logLevel = showNotice ? LOG_LEVEL_NOTICE : LOG_LEVEL_INFO;
         const kvDB = this.core.kvDB;
 
@@ -471,24 +480,27 @@ Note: **Make sure to synchronise all devices before deletion.**
 
         const result = await this.scanUnusedChunks();
 
-        const message = `Total chunks: ${result.chunkSet.size}\nUnused chunks: ${result.unusedSet.size}`;
+        const message = uiFormat(
+            "Total chunks: {0}\nUnused chunks: {1}",
+            "総チャンク数：{0}\n未使用のチャンク数：{1}",
+            result.chunkSet.size,
+            result.unusedSet.size
+        );
         this._log(message, logLevel);
     }
     async performGC(showingNotice = false) {
-        if (!(await this.ensureAvailable("Garbage Collection"))) return;
+        if (!(await this.ensureAvailable(uiText("Garbage Collection", "ガベージコレクション")))) return;
         await this.trackChanges(false, showingNotice);
-        const title = "Are all devices synchronised?";
-        const confirmMessage = `This function deletes unused chunks from the device. If there are differences between devices, some chunks may be missing when resolving conflicts.
-Be sure to synchronise before executing.
-
-If chunks used by current Vault files are deleted, Hatch -> Recreate chunks for current Vault files can recreate them only from files currently present in the Vault. It cannot recover unreadable historical or conflict content.
-
-Are you ready to delete unused chunks?`;
+        const title = uiText("Are all devices synchronised?", "すべての端末を同期しましたか？");
+        const confirmMessage = uiText(
+            "This function deletes unused chunks from the device. If there are differences between devices, some chunks may be missing when resolving conflicts.\nBe sure to synchronise before executing.\n\nIf chunks used by current Vault files are deleted, Hatch -> Recreate chunks for current Vault files can recreate them only from files currently present in the Vault. It cannot recover unreadable historical or conflict content.\n\nAre you ready to delete unused chunks?",
+            "この端末から未使用のチャンクを削除します。端末間に差異があると、競合を解決する際に必要なチャンクが見つからなくなる場合があります。\n必ず実行前に同期してください。\n\n現在の Vault 内のファイルが使用しているチャンクを削除した場合、Hatch のチャンク再作成機能で、現在 Vault にあるファイルからのみ再作成できます。読み取れない履歴や競合の内容は復元できません。\n\n未使用のチャンクを削除してもよろしいですか？"
+        );
 
         const logLevel = showingNotice ? LOG_LEVEL_NOTICE : LOG_LEVEL_INFO;
 
-        const BUTTON_OK = `Yes, delete chunks`;
-        const BUTTON_CANCEL = "Cancel";
+        const BUTTON_OK = uiText("Yes, delete chunks", "はい、チャンクを削除します");
+        const BUTTON_CANCEL = $msg("Cancel");
 
         const result = await this.core.confirm.askSelectStringDialogue(
             confirmMessage,
@@ -499,7 +511,7 @@ Are you ready to delete unused chunks?`;
             }
         );
         if (result !== BUTTON_OK) {
-            this._log("User cancelled chunk deletion", logLevel);
+            this._log(uiText("User cancelled chunk deletion", "チャンクの削除をキャンセルしました。"), logLevel);
             return;
         }
         const { unusedSet, chunkSet } = await this.scanUnusedChunks();
@@ -519,7 +531,7 @@ Are you ready to delete unused chunks?`;
                 _deleted: true,
             }));
 
-        this._log(`Deleting chunks: ${deleteDocs.length}`, logLevel);
+        this._log(uiFormat("Deleting chunks: {0}", "チャンクを削除中：{0}", deleteDocs.length), logLevel);
         const deleteChunkBatch = arrayToChunkedArray(deleteDocs, 100);
         let successCount = 0;
         let errored = 0;
@@ -534,10 +546,18 @@ Are you ready to delete unused chunks?`;
                     errored++;
                 }
             }
-            this._log(`Deleting chunks: ${successCount} `, logLevel, "gc-preforming");
+            this._log(
+                uiFormat("Deleting chunks: {0} ", "チャンクを削除中：{0}", successCount),
+                logLevel,
+                "gc-preforming"
+            );
         }
-        const message = `Garbage Collection completed.
-Success: ${successCount}, Errored: ${errored}`;
+        const message = uiFormat(
+            "Garbage Collection completed.\nSuccess: {0}, Errored: {1}",
+            "ガベージコレクションが完了しました。\n成功：{0} 件、エラー：{1} 件",
+            successCount,
+            errored
+        );
         this._log(message, logLevel);
         const kvDB = this.core.kvDB;
         await kvDB.set(DB_KEY_CHUNK_SET, chunkSet);
@@ -653,7 +673,7 @@ Success: ${successCount}, Errored: ${errored}`;
     async gcv3() {
         const replicator = this.core.replicator;
         if (this.settings.remoteType !== REMOTE_COUCHDB || !canRunCouchDBGarbageCollection(replicator)) return;
-        if (!(await this.ensureAvailable("Garbage Collection"))) return;
+        if (!(await this.ensureAvailable(uiText("Garbage Collection", "ガベージコレクション")))) return;
         // Start one-shot replication to ensure all changes are synced before GC.
         const r0 = await replicator.openOneShotReplication(this.settings, false, false, "sync");
         if (!r0) {
@@ -663,7 +683,7 @@ Success: ${successCount}, Errored: ${errored}`;
 
         // Delete the chunk, but first verify the following:
         // Fetch the list of accepted nodes from the replicator.
-        const OPTION_CANCEL = "Cancel Garbage Collection";
+        const OPTION_CANCEL = $msg("Cancel Garbage Collection");
         const info = await replicator.getConnectedDeviceList();
         if (!info) {
             this._notice(`接続中の端末情報が見つからなかったため、ガベージコレクションを中止しました。`);
@@ -678,10 +698,13 @@ Success: ${successCount}, Errored: ${errored}`;
             }
         }
         if (infoMissingNodes.length > 0) {
-            const message = `The following accepted nodes are missing its node information:\n- ${infoMissingNodes.join("\n- ")}\n\nThis indicates that they have not been connected for some time or have been left on an older version.
-It is preferable to update all devices if possible. If you have any devices that are no longer in use, you can clear all accepted nodes by locking the remote once.`;
+            const message = uiFormat(
+                "The following accepted nodes are missing its node information:\n- {0}\n\nThis indicates that they have not been connected for some time or have been left on an older version.\nIt is preferable to update all devices if possible. If you have any devices that are no longer in use, you can clear all accepted nodes by locking the remote once.",
+                "次の承認済み端末の情報がありません。\n- {0}\n\n長期間接続されていないか、古いバージョンのままの可能性があります。可能であれば、すべての端末を更新してください。使用していない端末がある場合は、リモートを一度ロックすると、承認済み端末の一覧を消去できます。",
+                infoMissingNodes.join("\n- ")
+            );
 
-            const OPTION_IGNORE = "Ignore and Proceed";
+            const OPTION_IGNORE = $msg("Ignore and Proceed");
             // const OPTION_DELETE = "Delete them and proceed";
             const buttons = [OPTION_CANCEL, OPTION_IGNORE] as const;
             const result = await this.core.confirm.askSelectStringDialogue(message, buttons, {
@@ -708,26 +731,40 @@ It is preferable to update all devices if possible. If you have any devices that
         const maxProgress = Math.max(...progressValues);
         const minProgress = Math.min(...progressValues);
         const progressDifference = maxProgress - minProgress;
-        const OPTION_PROCEED = "Proceed Garbage Collection";
+        const OPTION_PROCEED = $msg("Proceed Garbage Collection");
         //   - If they differ significantly, the node may not have completed synchronisation, potentially causing conflicts. Display a confirmation dialog as a precaution.
         // - If they are not significantly different, display the standard confirmation dialogue message.
 
-        const detail = `> [!INFO]- The connected devices have been detected as follows:
-${Object.entries(node_info)
-    .map(
-        ([nodeId, nodeData]) =>
-            `> - Device: ${nodeData.device_name} (Node ID: ${nodeId})
->   - Obsidian version: ${nodeData.app_version}
->   - Plug-in version: ${nodeData.plugin_version}
->   - Progress: ${nodeData.progress.split("-")[0]}`
-    )
-    .join("\n")}
-`;
+        const detail = uiFormat(
+            "> [!INFO]- The connected devices have been detected as follows:\n{0}\n",
+            "> [!INFO]- 検出された接続端末\n{0}\n",
+            Object.entries(node_info)
+                .map(([nodeId, nodeData]) =>
+                    uiFormat(
+                        "> - Device: {0} (Node ID: {1})\n>   - Obsidian version: {2}\n>   - Plug-in version: {3}\n>   - Progress: {4}",
+                        "> - 端末：{0}（ノード ID：{1}）\n>   - Obsidian のバージョン：{2}\n>   - プラグインのバージョン：{3}\n>   - 進捗：{4}",
+                        nodeData.device_name,
+                        nodeId,
+                        nodeData.app_version,
+                        nodeData.plugin_version,
+                        nodeData.progress.split("-")[0]
+                    )
+                )
+                .join("\n")
+        );
         const message =
             progressDifference != 0
-                ? `Some devices have differing progress values (max: ${maxProgress}, min: ${minProgress}).
-This may indicate that some devices have not completed synchronisation, which could lead to conflicts. Strongly recommend confirming that all devices are synchronised before proceeding.`
-                : `All devices have the same progress value (${maxProgress}). Your devices seem to be synchronised. And be able to proceed with Garbage Collection.`;
+                ? uiFormat(
+                      "Some devices have differing progress values (max: {0}, min: {1}).\nThis may indicate that some devices have not completed synchronisation, which could lead to conflicts. Strongly recommend confirming that all devices are synchronised before proceeding.",
+                      "端末間で進捗が異なります（最大：{0}、最小：{1}）。\n一部の端末で同期が完了しておらず、競合が発生する可能性があります。続行する前にすべての端末の同期が完了していることを確認するよう強くお勧めします。",
+                      maxProgress,
+                      minProgress
+                  )
+                : uiFormat(
+                      "All devices have the same progress value ({0}). Your devices seem to be synchronised. And be able to proceed with Garbage Collection.",
+                      "すべての端末の進捗が一致しています（{0}）。同期が完了していると考えられるため、ガベージコレクションを続行できます。",
+                      maxProgress
+                  );
         const buttons = [OPTION_PROCEED, OPTION_CANCEL] as const;
         const defaultAction = progressDifference != 0 ? OPTION_CANCEL : OPTION_PROCEED;
         const result = await this.core.confirm.askSelectStringDialogue(message + "\n\n" + detail, buttons, {

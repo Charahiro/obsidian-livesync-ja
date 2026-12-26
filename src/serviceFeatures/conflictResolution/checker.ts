@@ -1,3 +1,4 @@
+import { uiFormat } from "@/common/uiText";
 import {
     LOG_LEVEL_NOTICE,
     LOG_LEVEL_VERBOSE,
@@ -58,7 +59,14 @@ export function createConflictCheckingHandlers(dependencies: ConflictCheckingDep
         if (dependencies.currentSettings().checkConflictOnlyOnOpen) {
             const activeFile: FilePath | undefined = dependencies.vault.getActiveFilePath();
             if (activeFile && activeFile != path) {
-                dependencies.log(`${file} is conflicted, merging process has been postponed.`, LOG_LEVEL_NOTICE);
+                dependencies.log(
+                    uiFormat(
+                        "{0} is conflicted, merging process has been postponed.",
+                        "{0} に競合があるため、マージを延期しました。",
+                        file
+                    ),
+                    LOG_LEVEL_NOTICE
+                );
                 return;
             }
         }

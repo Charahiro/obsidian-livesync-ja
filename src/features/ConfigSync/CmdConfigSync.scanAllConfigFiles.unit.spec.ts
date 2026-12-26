@@ -51,6 +51,7 @@ vi.mock("@/common/events.ts", () => ({
     },
 }));
 vi.mock("@/common/translation", () => ({
+    currentLang: "def",
     $msg: vi.fn((message: string) => message),
 }));
 vi.mock("@/features/HiddenFileCommon/obsidianCommunityPlugins.ts", () => ({

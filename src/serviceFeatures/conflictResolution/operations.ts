@@ -1,3 +1,4 @@
+import { uiFormat, uiText } from "@/common/uiText";
 import {
     AUTO_MERGED,
     CANCELLED,
@@ -97,10 +98,16 @@ export function createConflictResolutionOperations(
         subTitle = "",
         showNotice = true
     ): Promise<typeof MISSING_OR_ERROR | typeof AUTO_MERGED> => {
-        const title = `Resolving ${subTitle ? `[${subTitle}]` : ""}:`;
+        const title = uiFormat("Resolving {0}:", "{0} を解決中：", subTitle ? `[${subTitle}]` : "");
         if (!(await dependencies.fileHandler.deleteRevisionFromDB(path, deleteRevision))) {
             dependencies.log(
-                `${title} Could not delete conflicted revision ${displayRev(deleteRevision)} of ${path}`,
+                uiFormat(
+                    "{0} Could not delete conflicted revision {1} of {2}",
+                    "{0} {2} の競合リビジョン {1} を削除できませんでした。",
+                    title,
+                    displayRev(deleteRevision),
+                    path
+                ),
                 LOG_LEVEL_NOTICE
             );
             return MISSING_OR_ERROR;
@@ -122,7 +129,7 @@ export function createConflictResolutionOperations(
             return MISSING_OR_ERROR;
         }
         const level = subTitle.indexOf("same") !== -1 || !showNotice ? LOG_LEVEL_INFO : LOG_LEVEL_NOTICE;
-        dependencies.log(`${path} has been merged automatically`, level);
+        dependencies.log(uiFormat("{0} has been merged automatically", "{0} を自動でマージしました。", path), level);
         return AUTO_MERGED;
     };
 
@@ -140,7 +147,14 @@ export function createConflictResolutionOperations(
                 undefined
             );
             if (savedRevision === false) {
-                dependencies.log(`Could not save the merged text for '${ret.path}'.`, LOG_LEVEL_NOTICE);
+                dependencies.log(
+                    uiFormat(
+                        "Could not save the merged text for '{0}'.",
+                        "「{0}」のマージ結果を保存できませんでした。",
+                        ret.path
+                    ),
+                    LOG_LEVEL_NOTICE
+                );
                 return MISSING_OR_ERROR;
             }
             return await dependencies.conflict.resolveByDeletingRevision(path, ret.conflictedRev, "Sensible");
@@ -150,14 +164,25 @@ export function createConflictResolutionOperations(
 
         // Should be one or more conflicts.
         if (leftLeaf == false) {
-            dependencies.log(`could not get current revisions:${path}`, LOG_LEVEL_NOTICE);
+            dependencies.log(
+                uiFormat("could not get current revisions:{0}", "現在のリビジョンを取得できませんでした：{0}", path),
+                LOG_LEVEL_NOTICE
+            );
             return MISSING_OR_ERROR;
         }
         if (rightLeaf == false) {
             // A locally unreadable conflict leaf may still be recoverable from another
             // replica or backup. Keep it visible for explicit repair instead of treating
             // missing chunks as evidence that the branch is obsolete.
-            dependencies.log(`could not read conflicted revision ${rightRev}:${path}`, LOG_LEVEL_NOTICE);
+            dependencies.log(
+                uiFormat(
+                    "could not read conflicted revision {0}:{1}",
+                    "競合リビジョンを読み取れませんでした：{0}：{1}",
+                    rightRev,
+                    path
+                ),
+                LOG_LEVEL_NOTICE
+            );
             return MISSING_OR_ERROR;
         }
 
@@ -242,7 +267,11 @@ export function createConflictResolutionOperations(
                     const activeFile = dependencies.vault.getActiveFilePath();
                     if (activeFile && activeFile != filename) {
                         dependencies.log(
-                            `[conflict] ${filename} is conflicted. Merging process has been postponed to the file have got opened.`,
+                            uiFormat(
+                                "[conflict] {0} is conflicted. Merging process has been postponed to the file have got opened.",
+                                "[競合] {0} に競合があります。ファイルが開かれるまでマージを延期しました。",
+                                filename
+                            ),
                             LOG_LEVEL_NOTICE
                         );
                         return;
@@ -302,7 +331,7 @@ export function createConflictResolutionOperations(
     };
 
     const resolveAllConflictedFilesByNewerOnes = async (): Promise<void> => {
-        dependencies.log(`Resolving conflicts by newer ones`, LOG_LEVEL_NOTICE);
+        dependencies.log(uiText("Resolving conflicts by newer ones", "新しい方を採用して競合を解決しています…"), LOG_LEVEL_NOTICE);
 
         // This explicit bulk action deletes older revisions. Read the host's
         // supported listing anew before choosing its workset; a listing failure
@@ -314,13 +343,13 @@ export function createConflictResolutionOperations(
             i++;
             if (i % 10 === 0)
                 dependencies.log(
-                    `Check and Processing ${i} / ${files.length}`,
+                    uiFormat("Check and Processing {0} / {1}", "確認して処理中：{0} / {1}", i, files.length),
                     LOG_LEVEL_NOTICE,
                     "resolveAllConflictedFilesByNewerOnes"
                 );
             await resolveByNewest(file, false);
         }
-        dependencies.log(`Done!`, LOG_LEVEL_NOTICE, "resolveAllConflictedFilesByNewerOnes");
+        dependencies.log(uiText("Done!", "完了しました。"), LOG_LEVEL_NOTICE, "resolveAllConflictedFilesByNewerOnes");
     };
 
     return {

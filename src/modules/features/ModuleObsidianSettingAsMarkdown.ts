@@ -1,4 +1,5 @@
-import { uiText } from "@/common/uiText";
+import { $msg } from "@/common/translation";
+import { uiText, uiFormat } from "@/common/uiText";
 import {
     hasManagedTurnSettings,
     omitManagedTurnProfilesFromMarkdown,
@@ -128,7 +129,10 @@ export class ModuleObsidianSettingsAsMarkdown extends AbstractModule {
 
         if ("settingSyncFile" in newSetting && newSetting.settingSyncFile != filename) {
             this._log(
-                "This setting file seems to backed up one. Please fix the filename or settingSyncFile value.",
+                uiText(
+                    "This setting file seems to backed up one. Please fix the filename or settingSyncFile value.",
+                    "この設定ファイルはバックアップのようです。ファイル名または settingSyncFile の値を修正してください。"
+                ),
                 automated ? LOG_LEVEL_INFO : LOG_LEVEL_NOTICE
             );
             return;
@@ -142,31 +146,51 @@ export class ModuleObsidianSettingsAsMarkdown extends AbstractModule {
         );
         if (!isObjectDifferent(oldSetting, this.generateSettingForMarkdown(settingToApply))) {
             this._log(
-                "Setting markdown has been detected, but not changed.",
+                uiText("Setting markdown has been detected, but not changed.", "設定 Markdown を検出しましたが、変更はありません。"),
                 automated ? LOG_LEVEL_INFO : LOG_LEVEL_NOTICE
             );
             return;
         }
-        const addMsg = this.settings.settingSyncFile != filename ? " (This is not-active file)" : "";
+        const addMsg =
+            this.settings.settingSyncFile != filename
+                ? uiText(" (This is not-active file)", "（現在使用中のファイルではありません）")
+                : "";
         this.core.confirm.askInPopup(
             "apply-setting-from-md",
-            `Setting markdown ${filename}${addMsg} has been detected. Apply this from {HERE}.`,
+            uiFormat(
+                "Setting markdown {0}{1} has been detected. Apply this from {HERE}.",
+                "設定 Markdown「{0}」{1}を検出しました。{HERE}から適用できます。",
+                filename,
+                addMsg
+            ),
             (anchor) => {
-                anchor.text = "HERE";
+                anchor.text = uiText("HERE", "こちら");
                 anchor.addEventListener("click", () => {
                     fireAndForget(async () => {
-                        const APPLY_ONLY = "Apply settings";
-                        const APPLY_AND_RESTART = "Apply settings and restart obsidian";
-                        const APPLY_AND_REBUILD = "Apply settings and restart obsidian with red_flag_rebuild.md";
-                        const APPLY_AND_FETCH = "Apply settings and restart obsidian with red_flag_fetch.md";
-                        const CANCEL = "Cancel";
+                        const APPLY_ONLY = $msg("obsidianLiveSyncSettingTab.nameApplySettings");
+                        const APPLY_AND_RESTART = uiText(
+                            "Apply settings and restart obsidian",
+                            "設定を適用して Obsidian を再起動"
+                        );
+                        const APPLY_AND_REBUILD = uiText(
+                            "Apply settings and restart obsidian with red_flag_rebuild.md",
+                            "設定を適用し、red_flag_rebuild.md で Obsidian を再起動して再構築"
+                        );
+                        const APPLY_AND_FETCH = uiText(
+                            "Apply settings and restart obsidian with red_flag_fetch.md",
+                            "設定を適用し、red_flag_fetch.md で Obsidian を再起動して取得"
+                        );
+                        const CANCEL = $msg("Cancel");
                         const enablesUnencryptedContent =
                             settingToApply.encrypt === true &&
                             settingToApply.acceptUnencryptedContent === true &&
                             !(this.settings.encrypt === true && this.settings.acceptUnencryptedContent === true);
                         const result = await this.core.confirm.askSelectStringDialogue(
                             enablesUnencryptedContent
-                                ? uiText("Accepting unencrypted content will be enabled. Third-party tools can add content without the E2EE passphrase. Anyone with database write access can inject plaintext. Content sent by this plug-in remains encrypted.", "暗号化されていない内容の受け入れが有効になります。サードパーティーのツールが E2EE のパスフレーズなしで内容を追加できます。データベースへの書き込み権限を持つ人は誰でも平文を挿入できます。受信時にのみ適用され、このプラグインから送信する内容は引き続き暗号化されます。")
+                                ? uiText(
+                                      "Accepting unencrypted content will be enabled. Third-party tools can add content without the E2EE passphrase. Anyone with database write access can inject plaintext. Content sent by this plug-in remains encrypted.",
+                                      "暗号化されていない内容の受け入れが有効になります。サードパーティーのツールが E2EE のパスフレーズなしで内容を追加できます。データベースへの書き込み権限を持つ人は誰でも平文を挿入できます。受信時にのみ適用され、このプラグインから送信する内容は引き続き暗号化されます。"
+                                  )
                                 : uiText("Ready for apply the setting.", "設定を適用する準備ができました。"),
                             [APPLY_AND_RESTART, APPLY_ONLY, APPLY_AND_FETCH, APPLY_AND_REBUILD, CANCEL],
                             { defaultAction: APPLY_AND_RESTART }

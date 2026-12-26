@@ -1,3 +1,4 @@
+import { uiText } from "@/common/uiText";
 import { LOG_LEVEL_NOTICE, LOG_LEVEL_VERBOSE } from "@vrtmrz/livesync-commonlib/compat/common/types";
 import type { LogFunction } from "@vrtmrz/livesync-commonlib/compat/services/lib/logUtils";
 import { createInstanceLogFunction } from "@vrtmrz/livesync-commonlib/compat/services/lib/logUtils";
@@ -20,7 +21,13 @@ export function registerSetupProtocolHandler(host: SetupFeatureHost, log: LogFun
             await handleSetupProtocol(setupManager, conf);
         });
     } catch (e) {
-        log("Failed to register protocol handler. This feature may not work in some environments.", LOG_LEVEL_NOTICE);
+        log(
+            uiText(
+                "Failed to register protocol handler. This feature may not work in some environments.",
+                "プロトコルハンドラーを登録できませんでした。環境によってはこの機能が動作しない場合があります。"
+            ),
+            LOG_LEVEL_NOTICE
+        );
         log(e, LOG_LEVEL_VERBOSE);
     }
 }

@@ -1,3 +1,4 @@
+import { uiFormat } from "@/common/uiText";
 import { LOG_LEVEL_NOTICE, type FilePathWithPrefix } from "@vrtmrz/livesync-commonlib/compat/common/types";
 import type { DatabaseFileAccess } from "@vrtmrz/livesync-commonlib/compat/interfaces/DatabaseFileAccess";
 import type { IFileHandler } from "@vrtmrz/livesync-commonlib/compat/interfaces/FileHandler";
@@ -23,7 +24,14 @@ export async function reflectSurvivingRevision(
 ): Promise<boolean> {
     const remaining = await dependencies.databaseFileAccess.fetchEntryMeta(lookupPath, undefined, true);
     if (remaining === false) {
-        dependencies.log(`Could not read the resolved revision of ${lookupPath}`, LOG_LEVEL_NOTICE);
+        dependencies.log(
+            uiFormat(
+                "Could not read the resolved revision of {0}",
+                "{0} の競合解決後のリビジョンを読み取れませんでした。",
+                lookupPath
+            ),
+            LOG_LEVEL_NOTICE
+        );
         return false;
     }
 
@@ -39,7 +47,11 @@ export async function reflectSurvivingRevision(
         // Under case-sensitive IDs the old spelling may now identify another Vault file.
         if (documentId !== remaining._id) {
             dependencies.log(
-                `Skipped writing '${documentPath}' because the document IDs differ.`,
+                uiFormat(
+                    "Skipped writing '{0}' because the document IDs differ.",
+                    "文書 ID が異なるため、「{0}」の書き込みをスキップしました。",
+                    documentPath
+                ),
                 LOG_LEVEL_NOTICE
             );
             return false;
@@ -48,7 +60,14 @@ export async function reflectSurvivingRevision(
 
     const { path: filePath } = splitDocumentPath(documentPath);
     if (!(await dependencies.fileHandler.dbToStorage(documentPath, filePath, true))) {
-        dependencies.log(`Could not write the resolved content to the storage: ${lookupPath}`, LOG_LEVEL_NOTICE);
+        dependencies.log(
+            uiFormat(
+                "Could not write the resolved content to the storage: {0}",
+                "競合解決後の内容をストレージに書き込めませんでした：{0}",
+                lookupPath
+            ),
+            LOG_LEVEL_NOTICE
+        );
         return false;
     }
     return true;

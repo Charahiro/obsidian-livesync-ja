@@ -233,14 +233,14 @@ async function importThroughUI(session: ObsidianLiveSyncSession, settingPath: st
     );
     assertEqual(opened, true, "The real Markdown import command was unavailable.");
     await withObsidianPage(session.remoteDebuggingPort, async (page) => {
-        const notice = page.locator(".notice").filter({ hasText: `Setting markdown ${settingPath}` });
+        const notice = page.locator(".notice").filter({ hasText: `設定 Markdown「${settingPath}」` });
         await notice
             .locator("a")
-            .filter({ hasText: /^HERE$/u })
+            .filter({ hasText: /^こちら$/u })
             .click({ timeout: uiTimeoutMs });
         const dialogue = await waitForVisibleObsidianDialogue(page, "設定を適用する準備ができました。", uiTimeoutMs);
         await dialogue.screenshot({ path: join(diagnosticsDirectory, `setting-markdown-${label}-import.png`) });
-        await dialogue.getByRole("button", { name: "Apply settings", exact: true }).click({ timeout: uiTimeoutMs });
+        await dialogue.getByRole("button", { name: "設定を適用", exact: true }).click({ timeout: uiTimeoutMs });
         await dialogue.waitFor({ state: "hidden", timeout: uiTimeoutMs });
     });
 }

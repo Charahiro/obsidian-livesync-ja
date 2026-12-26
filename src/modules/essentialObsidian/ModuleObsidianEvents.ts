@@ -1,3 +1,4 @@
+import { uiFormat } from "@/common/uiText";
 import { AbstractObsidianModule } from "@/modules/AbstractObsidianModule.ts";
 import { EVENT_FILE_RENAMED, EVENT_LEAF_ACTIVE_CHANGED, eventHub } from "@/common/events.js";
 import { LOG_LEVEL_NOTICE, LOG_LEVEL_VERBOSE } from "octagonal-wheels/common/logger";
@@ -231,7 +232,11 @@ export class ModuleObsidianEvents extends AbstractObsidianModule {
                         this.__performAppReload();
                     }
                     this._log(
-                        `Obsidian will be restarted soon! (Within ${stableCheck} seconds)`,
+                        uiFormat(
+                            "Obsidian will be restarted soon! (Within {0} seconds)",
+                            "まもなく Obsidian を再起動します（{0} 秒以内）。",
+                            stableCheck
+                        ),
                         LOG_LEVEL_NOTICE,
                         "restart-notice"
                     );

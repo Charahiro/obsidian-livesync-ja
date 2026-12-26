@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { uiFormat, uiText } from "@/common/uiText";
     import { onMount } from "svelte";
     import type { GuestDialogProps } from "@/modules/services/LiveSyncUI/svelteDialog";
     import DialogHeader from "@/modules/services/LiveSyncUI/components/DialogHeader.svelte";
@@ -37,7 +38,7 @@
     }
 </script>
 
-<DialogHeader title="Your {title || 'Data'} is ready to be copied" />
+<DialogHeader title={uiFormat("Your {0} is ready to be copied", "{0}をコピーできます", title || uiText("Data", "データ"))} />
 <Instruction>
     <InputRow label={title || translateMessage("Data to Copy")}>
         <textarea readonly rows="4">{dataToCopy}</textarea>
@@ -47,7 +48,7 @@
     </InputRow>
 </Instruction>
 <InfoNote visible={copied}>
-    Your {title || "data"} has been copied to the clipboard.
+    {uiFormat("Your {0} has been copied to the clipboard.", "{0}をクリップボードにコピーしました。", title || uiText("data", "データ"))}
 </InfoNote>
 <UserDecisions>
     <Decision title={translateMessage("Ok")} important={true} {commit} />

@@ -1,4 +1,5 @@
 import type { App } from "@/deps.ts";
+import { uiFormat } from "@/common/uiText";
 import { Logger } from "@vrtmrz/livesync-commonlib/compat/common/logger";
 import { LOG_LEVEL_NOTICE, LOG_LEVEL_INFO } from "@vrtmrz/livesync-commonlib/compat/common/types";
 import type { LiveSyncTrysteroReplicator } from "@vrtmrz/livesync-commonlib/compat/replication/trystero/LiveSyncTrysteroReplicator";
@@ -53,7 +54,12 @@ export function createOpenReplicationUI(
                         return completed;
                     } catch (e) {
                         Logger(
-                            `Error in bidirectional sync with ${peerId}: ${e instanceof Error ? e.message : String(e)}`,
+                            uiFormat(
+                                "Error in bidirectional sync with {0}: {1}",
+                                "{0} との双方向同期中にエラーが発生しました：{1}",
+                                peerId,
+                                e instanceof Error ? e.message : String(e)
+                            ),
                             logLevel
                         );
                         sessionResult = false;

@@ -1,3 +1,4 @@
+import { $msg } from "@/common/translation";
 import { eventHub, EVENT_REQUEST_OPEN_P2P } from "@/common/events";
 import type { NecessaryServices } from "@vrtmrz/livesync-commonlib/compat/interfaces/ServiceModule";
 import type { P2PServiceViews } from "@vrtmrz/livesync-commonlib/p2p";
@@ -98,7 +99,7 @@ export function useP2PReplicatorUI(
     const updateRibbon = (settings: Partial<ObsidianLiveSyncSettings>) => {
         if (hasP2PConfiguration(settings)) {
             if (ribbonElement) return;
-            ribbonElement = api.addRibbonIcon("waypoints", "P2P Status", () => {
+            ribbonElement = api.addRibbonIcon("waypoints", $msg("P2P Status"), () => {
                 void openStatusPane();
             });
             ribbonElement?.addClass?.("livesync-ribbon-p2p-server-status");

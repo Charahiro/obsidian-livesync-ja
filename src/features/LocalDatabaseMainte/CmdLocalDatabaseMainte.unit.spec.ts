@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { currentLang, setLang } from "@/common/translation";
 
 vi.mock("octagonal-wheels/number", () => ({
     sizeToHumanReadable: vi.fn((value: number) => `${value} B`),
@@ -48,9 +49,9 @@ function createPrerequisites(settingsOverride: Partial<typeof DEFAULT_SETTINGS> 
     const askSelectStringDialogue = vi.fn(
         async (
             _message: string,
-            _buttons: readonly ["Apply and continue", "Cancel"],
-            _options: { title: string; defaultAction: "Cancel" }
-        ): Promise<"Apply and continue" | "Cancel" | false | undefined> => "Apply and continue"
+            buttons: readonly [string, string],
+            _options: { title: string; defaultAction: string }
+        ): Promise<string | false | undefined> => buttons[0]
     );
     const applyPartial = vi.fn(async () => undefined);
     const settings = {
@@ -64,6 +65,23 @@ function createPrerequisites(settingsOverride: Partial<typeof DEFAULT_SETTINGS> 
 }
 
 describe("LocalDatabaseMaintenance prerequisites", () => {
+    it("keeps cancellation as the default and honours both Japanese choices", async ({ onTestFinished }) => {
+        const previous = currentLang;
+        onTestFinished(() => setLang(previous));
+        setLang("ja");
+        const options = { ...createPrerequisites(), operationName: "ガベージコレクション" };
+        options.askSelectStringDialogue.mockResolvedValueOnce("キャンセル");
+        expect(await ensureLocalDatabaseMaintenancePrerequisites(options)).toBe(false);
+        expect(options.applyPartial).not.toHaveBeenCalled();
+        expect(options.askSelectStringDialogue).toHaveBeenCalledWith(
+            expect.stringContaining("必要に応じてチャンクを取得"),
+            ["適用して続行", "キャンセル"],
+            { title: "「ガベージコレクション」の前提条件", defaultAction: "キャンセル" }
+        );
+        expect(await ensureLocalDatabaseMaintenancePrerequisites(options)).toBe(true);
+        expect(options.applyPartial).toHaveBeenCalledExactlyOnceWith({ readChunksOnline: false }, true);
+    });
+
     it("shows Garbage Collection only in applicable Edge Case mode", () => {
         const commands: Array<{
             id: string;

@@ -1,3 +1,4 @@
+import { uiText, uiFormat } from "@/common/uiText";
 import {
     LOG_LEVEL_INFO,
     LOG_LEVEL_NOTICE,
@@ -66,7 +67,7 @@ export async function checkIncompleteDocuments(
 
     const noticeGroups = dependencies.noticeGroups;
     noticeGroups.setItem(INCOMPLETE_DOCUMENT_NOTICE_GROUP, "checking", {
-        message: "Checking for incomplete documents...",
+        message: uiText("Checking for incomplete documents...", "不完全な文書を確認しています…"),
     });
     dependencies.log("Checking for incomplete documents...", LOG_LEVEL_VERBOSE);
 
@@ -149,14 +150,18 @@ export async function checkIncompleteDocuments(
         if (errorFiles.length == 0) {
             Logger("No size mismatches found", LOG_LEVEL_INFO);
             noticeGroups.setItem(INCOMPLETE_DOCUMENT_NOTICE_GROUP, "result", {
-                message: "No size mismatches found",
+                message: uiText("No size mismatches found", "サイズの不一致はありません。"),
             });
             await dependencies.keyValueDB.set("checkIncompleteDocs", true);
             return Promise.resolve(true);
         }
         Logger(`Found ${errorFiles.length} size mismatches`, LOG_LEVEL_INFO);
         noticeGroups.setItem(INCOMPLETE_DOCUMENT_NOTICE_GROUP, "result", {
-            message: `Found ${errorFiles.length} size mismatches`,
+            message: uiFormat(
+                "Found {0} size mismatches",
+                "サイズの不一致が {0} 件見つかりました。",
+                errorFiles.length
+            ),
         });
         // We have to repair them following rules and situations:
         // A. DB Recorded != DB Stored
@@ -203,7 +208,14 @@ export async function checkIncompleteDocuments(
                 // Overwrite the database with the files on the storage
                 const stubFile = await dependencies.storageAccess.getFileStub(file.path);
                 if (stubFile == null) {
-                    Logger(`Could not find stub file for ${file.path}`, LOG_LEVEL_NOTICE);
+                    Logger(
+                        uiFormat(
+                            "Could not find stub file for {0}",
+                            "スタブファイルが見つかりませんでした：{0}",
+                            file.path
+                        ),
+                        LOG_LEVEL_NOTICE
+                    );
                     continue;
                 }
 
@@ -212,7 +224,14 @@ export async function checkIncompleteDocuments(
                 if (result) {
                     Logger(`Successfully restored ${file.path} from storage`);
                 } else {
-                    Logger(`Failed to restore ${file.path} from storage`, LOG_LEVEL_NOTICE);
+                    Logger(
+                        uiFormat(
+                            "Failed to restore {0} from storage",
+                            "{0} をストレージから復元できませんでした。",
+                            file.path
+                        ),
+                        LOG_LEVEL_NOTICE
+                    );
                 }
             }
         } else if (ret === DISMISS) {
@@ -223,7 +242,7 @@ export async function checkIncompleteDocuments(
         return Promise.resolve(true);
     } catch (error) {
         noticeGroups.setItem(INCOMPLETE_DOCUMENT_NOTICE_GROUP, "result", {
-            message: "The incomplete document check could not be completed.",
+            message: uiText("The incomplete document check could not be completed.", "不完全な文書の確認を完了できませんでした。"),
         });
         throw error;
     } finally {

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { uiText } from "@/common/uiText";
     import { onMount } from "svelte";
     import { ValueStoreError } from "@vrtmrz/value-store";
     import { AutoAccepting, DEFAULT_SETTINGS, type P2PSyncSetting } from "@vrtmrz/livesync-commonlib/compat/common/types";
@@ -402,7 +403,7 @@
                             <label class={{ "is-dirty": isRoomIdModified }}>
                                 <input
                                     type="text"
-                                    placeholder="anything-you-like"
+            placeholder={uiText("anything-you-like", "任意のルーム ID")}
                                     bind:value={eRoomId}
                                     autocomplete="off"
                                     spellcheck="false"
@@ -423,7 +424,7 @@
                         <th>{_msg("Password")}</th>
                         <td>
                             <label class={{ "is-dirty": isPasswordModified }}>
-                                <input type="password" placeholder="password" bind:value={ePassword} />
+        <input type="password" placeholder={_msg("password")} bind:value={ePassword} />
                             </label>
                             <span>
                                 <small>
@@ -438,7 +439,7 @@
                             <label class={{ "is-dirty": isDeviceNameModified }}>
                                 <input
                                     type="text"
-                                    placeholder="iphone-16"
+            placeholder={uiText("iphone-16", "例：iphone-16")}
                                     bind:value={eDeviceName}
                                     disabled={!deviceNameReady}
                                     autocomplete="off"

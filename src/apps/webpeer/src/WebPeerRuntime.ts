@@ -1,4 +1,5 @@
 import { useP2PSettingsPreparation } from "@/serviceFeatures/useP2PSettingsPreparation";
+import { uiText } from "@/common/uiText";
 import { type P2PSyncSetting, SETTING_KEY_P2P_DEVICE_NAME } from "@vrtmrz/livesync-commonlib/compat/common/types";
 import { compatGlobal } from "@vrtmrz/livesync-commonlib/compat/common/coreEnvFunctions";
 import { EVENT_LAYOUT_READY } from "@vrtmrz/livesync-commonlib/compat/events/coreEvents";
@@ -111,7 +112,7 @@ export class WebPeerRuntime {
         }
         const opened = await this.services.database.openDatabase();
         if (!opened) {
-            throw new Error("WebPeer local database could not be opened");
+            throw new Error(uiText("WebPeer local database could not be opened", "WebPeer のローカルデータベースを開けませんでした。"));
         }
         this.services.appLifecycle.markIsReady();
         this.events.emitEvent(EVENT_LAYOUT_READY);
@@ -144,28 +145,28 @@ export class WebPeerRuntime {
         this.menu?.hide();
         this.menu = new Menu(this.services.browserUi)
             .addItem((item) =>
-                item.setTitle("📥 Only fetch").onClick(async () => {
+                item.setTitle(uiText("📥 Only fetch", "📥 取得のみ")).onClick(async () => {
                     await this.p2p.targetedTransfer.pullFromPeer(peer.peerId);
                 })
             )
             .addItem((item) =>
-                item.setTitle("📤 Only send").onClick(async () => {
+                item.setTitle(uiText("📤 Only send", "📤 送信のみ")).onClick(async () => {
                     await this.p2p.targetedTransfer.requestPushToPeer(peer.peerId);
                 })
             )
             .addSeparator()
             .addItem((item) => {
-                item.setTitle("Toggle sync on connect")
+                item.setTitle(uiText("Toggle sync on connect", "接続時の同期を切り替え"))
                     .onClick(() => this.togglePeerSetting(peer, "syncOnConnect"))
                     .setIcon(peer.syncOnConnect ? "checkmark" : null);
             })
             .addItem((item) => {
-                item.setTitle("Toggle watch on connect")
+                item.setTitle(uiText("Toggle watch on connect", "接続時の監視を切り替え"))
                     .onClick(() => this.togglePeerSetting(peer, "watchOnConnect"))
                     .setIcon(peer.watchOnConnect ? "checkmark" : null);
             })
             .addItem((item) => {
-                item.setTitle("Toggle sync on `Replicate now` command")
+                item.setTitle(uiText("Toggle sync on `Replicate now` command", "「今すぐ複製」コマンド実行時の同期を切り替え"))
                     .onClick(() => this.togglePeerSetting(peer, "syncOnReplicationCommand"))
                     .setIcon(peer.syncOnReplicationCommand ? "checkmark" : null);
             });

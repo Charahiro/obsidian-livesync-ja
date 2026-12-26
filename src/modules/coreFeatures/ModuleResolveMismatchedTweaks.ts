@@ -368,12 +368,24 @@ export class ModuleResolvingMismatchedTweaks extends AbstractModule {
                 trialSetting
             );
             if (!probe) {
-                this._log("The remote type does not support preferred tweak values.", LOG_LEVEL_NOTICE);
+                this._log(
+                    uiText(
+                        "The remote type does not support preferred tweak values.",
+                        "このリモートの種類では推奨の調整値を使用できません。"
+                    ),
+                    LOG_LEVEL_NOTICE
+                );
                 return { status: RemotePreferredTweakStatuses.UNSUPPORTED };
             }
             return await withOwnedRemoteResource(probe, (ownedProbe) => ownedProbe.read());
         } catch (ex) {
-            this._log("Failed to get the preferred tweak values from the remote.", LOG_LEVEL_NOTICE);
+            this._log(
+                uiText(
+                    "Failed to get the preferred tweak values from the remote.",
+                    "リモートから推奨の調整値を取得できませんでした。"
+                ),
+                LOG_LEVEL_NOTICE
+            );
             return {
                 status: RemotePreferredTweakStatuses.UNAVAILABLE,
                 error: ex,
@@ -405,7 +417,13 @@ export class ModuleResolvingMismatchedTweaks extends AbstractModule {
         const assessment = assessTweakCompatibility(trialSetting, preferred);
         if (this.requiresIdConfigurationReview(assessment)) return { result: false, requireFetch: false };
         if (assessment.alignment === "matched") {
-            this._log("The settings in the remote database are the same as the local database.", LOG_LEVEL_NOTICE);
+            this._log(
+                uiText(
+                    "The settings in the remote database are the same as the local database.",
+                    "リモートとローカルのデータベースの設定は同じです。"
+                ),
+                LOG_LEVEL_NOTICE
+            );
             return { result: false, requireFetch: false };
         }
         const publication = await this.services.replicator.acquireActiveReplicatorContext();

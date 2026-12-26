@@ -1,4 +1,4 @@
-import { uiText } from "@/common/uiText";
+import { uiText, uiFormat } from "@/common/uiText";
 import { remoteFeatureRejectionText } from "@/common/remoteFeatureText";
 import {
     assessRemoteFeatureDocument,
@@ -1163,7 +1163,11 @@ export class ReplicateResultProcessor {
             // Note that this size check depends size that in metadata, not the actual content size.
             if (this.services.vault.isFileSizeTooLarge(size)) {
                 this.log(
-                    `Processing ${docPath} has been skipped due to file size exceeding the limit`,
+                    uiFormat(
+                        "Processing {0} has been skipped due to file size exceeding the limit",
+                        "ファイルサイズが上限を超えているため、{0} の処理をスキップしました。",
+                        docPath
+                    ),
                     LOG_LEVEL_NOTICE
                 );
                 return;

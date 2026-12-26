@@ -71,7 +71,7 @@ describe("setupObsidian/setupUri", () => {
             removeProperties: ["pluginSyncExtendedSetting"],
             skipDefaultValue: true,
         });
-        expect(promptCopyToClipboard).toHaveBeenCalledWith("Setup URI", "obsidian://localised");
+        expect(promptCopyToClipboard).toHaveBeenCalledWith("セットアップ URI", "obsidian://localised");
     });
 
     it("shows the exact Time-bound end at selection and uses it by default", async () => {

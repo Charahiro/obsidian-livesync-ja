@@ -1,3 +1,4 @@
+import { uiText } from "@/common/uiText";
 import {
     CANCELLED,
     LOG_LEVEL_INFO,
@@ -291,11 +292,11 @@ export function createInteractiveConflictResolutionOperations(
         const notesList = notes.map((e) => e.dispPath);
         if (notesList.length == 0) {
             if (notifyIfEmpty) {
-                dependencies.log("There are no conflicted documents", LOG_LEVEL_NOTICE);
+                dependencies.log(uiText("There are no conflicted documents", "競合している文書はありません。"), LOG_LEVEL_NOTICE);
             }
             return false;
         }
-        const target = await dependencies.confirm.askSelectString("File to resolve conflict", notesList);
+        const target = await dependencies.confirm.askSelectString($msg("File to resolve conflict"), notesList);
         if (dependencies.signal.aborted) return false;
         if (target) {
             const targetItem = notes.find((e) => e.dispPath == target)!;
@@ -326,16 +327,22 @@ export function createInteractiveConflictResolutionOperations(
             if (notes.length > 0) {
                 dependencies.confirm.askInPopup(
                     `conflicting-detected-on-safety`,
-                    `Some files have been left conflicted! Press {HERE} to resolve them, or you can do it later by "Pick a file to resolve conflict`,
+                    uiText(
+                        'Some files have been left conflicted! Press {HERE} to resolve them, or you can do it later by "Pick a file to resolve conflict',
+                        "競合が残っているファイルがあります。{HERE}を押して解決するか、後で「競合を解決するファイルを選択」を実行してください。"
+                    ),
                     (anchor) => {
-                        anchor.text = "HERE";
+                        anchor.text = uiText("HERE", "こちら");
                         anchor.addEventListener("click", () => {
                             fireAndForget(() => allConflictCheck());
                         });
                     }
                 );
                 dependencies.log(
-                    `Some files have been left conflicted! Please resolve them by "Pick a file to resolve conflict". The list is written in the log.`,
+                    uiText(
+                        'Some files have been left conflicted! Please resolve them by "Pick a file to resolve conflict". The list is written in the log.',
+                        "競合が残っているファイルがあります。「競合を解決するファイルを選択」で解決してください。一覧はログに記録されています。"
+                    ),
                     LOG_LEVEL_VERBOSE
                 );
                 for (const note of notes) {
@@ -345,7 +352,10 @@ export function createInteractiveConflictResolutionOperations(
                 dependencies.log(`There are no conflicting files`, LOG_LEVEL_VERBOSE);
             }
         } catch (error) {
-            dependencies.log(`Error while scanning conflicted files...`, LOG_LEVEL_NOTICE);
+            dependencies.log(
+                uiText("Error while scanning conflicted files...", "競合ファイルのスキャン中にエラーが発生しました。"),
+                LOG_LEVEL_NOTICE
+            );
             dependencies.log(error, LOG_LEVEL_VERBOSE);
             return false;
         }

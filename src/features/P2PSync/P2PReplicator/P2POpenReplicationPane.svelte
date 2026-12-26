@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { uiFormat, uiText } from "@/common/uiText";
     import { onMount } from "svelte";
     import { eventHub } from "@/common/events";
     import {
@@ -56,11 +57,11 @@
     async function handleSync(peerId: string) {
         try {
             syncingPeerId = peerId;
-            Logger(`Starting sync with ${peerId}`, logLevel);
+            Logger(uiFormat("Starting sync with {0}", "{0} との同期を開始しています。", peerId), logLevel);
             const completed = await onSync(peerId);
-            if (completed) Logger(`Sync completed with ${peerId}`, logLevel);
+            if (completed) Logger(uiFormat("Sync completed with {0}", "{0} との同期が完了しました。", peerId), logLevel);
         } catch (e) {
-            Logger(`Error during sync: ${e instanceof Error ? e.message : String(e)}`, logLevel);
+            Logger(uiFormat("Error during sync: {0}", "同期中にエラーが発生しました：{0}", e instanceof Error ? e.message : String(e)), logLevel);
         } finally {
             syncingPeerId = null;
         }
@@ -68,11 +69,11 @@
     async function handleSyncThenClose(peerId: string) {
         try {
             syncingPeerId = peerId;
-            Logger(`Starting sync with ${peerId}`, logLevel);
+            Logger(uiFormat("Starting sync with {0}", "{0} との同期を開始しています。", peerId), logLevel);
             const completed = await onSyncAndClose(peerId);
-            if (completed) Logger(`Sync completed with ${peerId}`, logLevel);
+            if (completed) Logger(uiFormat("Sync completed with {0}", "{0} との同期が完了しました。", peerId), logLevel);
         } catch (e) {
-            Logger(`Error during sync: ${e instanceof Error ? e.message : String(e)}`, logLevel);
+            Logger(uiFormat("Error during sync: {0}", "同期中にエラーが発生しました：{0}", e instanceof Error ? e.message : String(e)), logLevel);
         } finally {
             syncingPeerId = null;
         }
@@ -81,9 +82,9 @@
     async function disconnect() {
         try {
             await p2p.transportLifecycle.disconnect();
-            Logger("Signalling connection closed.", logLevel);
+            Logger(uiText("Signalling connection closed.", "シグナリング接続を閉じました。"), logLevel);
         } catch (e) {
-            Logger(`Failed to close signalling connection: ${e instanceof Error ? e.message : String(e)}`, logLevel);
+            Logger(uiFormat("Failed to close signalling connection: {0}", "シグナリング接続を閉じられませんでした：{0}", e instanceof Error ? e.message : String(e)), logLevel);
         }
     }
     async function onCloseAndDisconnect() {

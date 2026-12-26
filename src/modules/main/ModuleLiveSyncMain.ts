@@ -1,3 +1,4 @@
+import { uiText } from "@/common/uiText";
 import { fireAndForget } from "octagonal-wheels/promises";
 import {
     LOG_LEVEL_NOTICE,
@@ -81,7 +82,7 @@ export class ModuleLiveSyncMain extends AbstractModule {
                     }
                     eventHub.emitEvent(EVENT_REQUEST_RELOAD_SETTING_TAB);
                 } catch (e) {
-                    this._log(`Error in Setting Save Event`, LOG_LEVEL_NOTICE);
+                    this._log(uiText("Error in Setting Save Event", "設定の保存処理中にエラーが発生しました。"), LOG_LEVEL_NOTICE);
                     this._log(e, LOG_LEVEL_VERBOSE);
                 }
             });

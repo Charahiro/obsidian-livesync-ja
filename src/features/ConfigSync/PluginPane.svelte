@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { uiText } from "@/common/uiText";
     import { onMount } from "svelte";
     import ObsidianLiveSyncPlugin from "@/main";
     import {
@@ -450,7 +451,7 @@
                             >
                                 {getIcon(modeMain)}
                             </button>
-                            <span class="name">MAIN</span>
+                            <span class="name">{uiText("MAIN", "本体")}</span>
                         </div>
                         <div class="body">
                             {#if modeMain == MODE_SELECTIVE || modeMain == MODE_SHINY}
@@ -473,7 +474,7 @@
                             >
                                 {getIcon(modeData)}
                             </button>
-                            <span class="name">DATA</span>
+                            <span class="name">{uiText("DATA", "データ")}</span>
                         </div>
                         <div class="body">
                             {#if modeData == MODE_SELECTIVE || modeData == MODE_SHINY}

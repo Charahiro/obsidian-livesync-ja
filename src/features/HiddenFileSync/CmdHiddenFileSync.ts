@@ -1,3 +1,4 @@
+import { uiFormat, uiText } from "@/common/uiText";
 import { type ListedFiles } from "@/deps.ts";
 import {
     type LoadedEntry,
@@ -310,7 +311,14 @@ export class HiddenFileSync extends LiveSyncCommands {
                     return true;
                 }
                 if (!(await this.processReplicationResult(doc))) {
-                    this._log(`Failed to process sync file:${unprefixedPath}`, LOG_LEVEL_NOTICE);
+                    this._log(
+                        uiFormat(
+                            "Failed to process sync file:{0}",
+                            "同期ファイルを処理できませんでした：{0}",
+                            unprefixedPath
+                        ),
+                        LOG_LEVEL_NOTICE
+                    );
                     // Do not yield false, this file had been processed.
                 }
             }
@@ -584,7 +592,7 @@ export class HiddenFileSync extends LiveSyncCommands {
         includeDeleted = true
     ) {
         const logLevel = getLogLevel(showNotice);
-        const p = this._progress(`[⚙ Storage -> DB ]\n`, logLevel);
+        const p = this._progress(uiText("[⚙ Storage -> DB ]\n", "[⚙ ストレージ → DB]\n"), logLevel);
         await performBatchWithProgress(processFiles, 100, {
             processItem: (file) => this.trackStorageFileModification(file, onlyNew, forceWriteAll, includeDeleted),
             onProgress: (progress) => p.log(`${progress}/${processFiles.length}`),
@@ -603,8 +611,8 @@ export class HiddenFileSync extends LiveSyncCommands {
     ) {
         return await skipIfDuplicated("scanAllStorageChanges", async () => {
             const logLevel = getLogLevel(showNotice);
-            const p = this._progress(`[⚙ Scanning Storage -> DB ]\n`, logLevel);
-            p.log(`Scanning storage files...`);
+            const p = this._progress(uiText("[⚙ Scanning Storage -> DB ]\n", "[⚙ ストレージ → DB のスキャン]\n"), logLevel);
+            p.log(uiText("Scanning storage files...", "ストレージのファイルをスキャンしています…"));
             const knownNames = [...this._fileInfoLastProcessed.keys()] as FilePath[];
             const existNames = await this.scanInternalFileNames();
             const files = new Set([...knownNames, ...existNames]);
@@ -1213,7 +1221,7 @@ Offline Changed files: ${processFiles.length}`;
         includeDeletion = true
     ) {
         const logLevel = getLogLevel(showNotice);
-        const p = this._progress(`[⚙ DB -> Storage ]\n`, logLevel);
+        const p = this._progress(uiText("[⚙ DB -> Storage ]\n", "[⚙ DB → ストレージ]\n"), logLevel);
         await performBatchWithProgress(processFiles, 100, {
             processItem: async (file) => {
                 const path = stripAllPrefixes(this.getPath(file));
@@ -1245,11 +1253,11 @@ Offline Changed files: ${processFiles.length}`;
     async applyOfflineChanges(showNotice: boolean) {
         const logLevel = getLogLevel(showNotice);
         return await withLock("applyOfflineChanges", async () => {
-            const p = this._progress("[⚙ Apply untracked changes ]\n", logLevel);
+            const p = this._progress(uiText("[⚙ Apply untracked changes ]\n", "[⚙ 未追跡の変更を適用]\n"), logLevel);
             this._log(`Track changes.`, logLevel);
-            p.log("Enumerating local files...");
+            p.log(uiText("Enumerating local files...", "ローカルファイルを列挙しています…"));
             const currentStorageFiles = await this.scanInternalFileNames();
-            p.log("Enumerating database files...");
+            p.log(uiText("Enumerating database files...", "データベース内のファイルを列挙しています…"));
             const currentDatabaseFiles = await this.getAllDatabaseFiles();
             const allDatabaseMap = Object.fromEntries(
                 currentDatabaseFiles.map((e) => [stripAllPrefixes(this.getPath(e)), e])
@@ -1258,7 +1266,7 @@ Offline Changed files: ${processFiles.length}`;
             const untrackedLocal = currentStorageFiles.filter((e) => !this._fileInfoLastProcessed.has(e));
             const untrackedDatabase = currentDatabaseFileNames.filter((e) => !this._databaseInfoLastProcessed.has(e));
             const bothUntracked = untrackedLocal.filter((e) => untrackedDatabase.indexOf(e) !== -1);
-            p.log("Applying untracked changes...");
+            p.log(uiText("Applying untracked changes...", "未追跡の変更を適用しています…"));
             const stat = `Tracking statics:
 Local files: ${currentStorageFiles.length}
 Database files: ${currentDatabaseFileNames.length}
@@ -1342,8 +1350,8 @@ Offline Changed files: ${files.length}`;
 
     async useDatabaseFiles(files: MetaEntry[], showNotice = false, onlyNew = false) {
         const logLevel = getLogLevel(showNotice);
-        const p = this._progress(`[⚙ Scanning DB -> Storage ]\n`, logLevel);
-        p.log("Scanning database files...");
+        const p = this._progress(uiText("[⚙ Scanning DB -> Storage ]\n", "[⚙ DB → ストレージのスキャン]\n"), logLevel);
+        p.log(uiText("Scanning database files...", "データベース内のファイルをスキャンしています…"));
         await performBatchWithProgress(files, 25, {
             processItem: async (file) => {
                 const path = stripAllPrefixes(this.getPath(file));
@@ -1440,14 +1448,22 @@ Offline Changed files: ${files.length}`;
                         onSelect: () => {
                             fireAndForget(async () => {
                                 this._log(
-                                    `Unloading plugin: ${updatePluginName}`,
+                                    uiFormat(
+                                        "Unloading plugin: {0}",
+                                        "プラグインをアンロードしています：{0}",
+                                        updatePluginName
+                                    ),
                                     LOG_LEVEL_NOTICE,
                                     "plugin-reload-" + updatePluginId
                                 );
                                 await pluginManager.unloadPlugin(updatePluginId);
                                 await pluginManager.loadPlugin(updatePluginId);
                                 this._log(
-                                    `Plugin reloaded: ${updatePluginName}`,
+                                    uiFormat(
+                                        "Plugin reloaded: {0}",
+                                        "プラグインを再読み込みしました：{0}",
+                                        updatePluginName
+                                    ),
                                     LOG_LEVEL_NOTICE,
                                     "plugin-reload-" + updatePluginId
                                 );
@@ -1504,14 +1520,14 @@ Offline Changed files: ${files.length}`;
 
     async rebuildMerging(showNotice: boolean, targetFiles: FilePath[] | false = false) {
         const logLevel = getLogLevel(showNotice);
-        const p = this._progress("[⚙ Rebuild by Merge ]\n", logLevel);
+        const p = this._progress(uiText("[⚙ Rebuild by Merge ]\n", "[⚙ マージして再構築]\n"), logLevel);
         this._log(`Rebuilding hidden files from the storage and the local database.`, logLevel);
-        p.log("Enumerating local files...");
+        p.log(uiText("Enumerating local files...", "ローカルファイルを列挙しています…"));
         const currentStorageFilesAll = await this.scanInternalFileNames();
         const currentStorageFiles = targetFiles
             ? currentStorageFilesAll.filter((e) => targetFiles.some((f) => f == e))
             : currentStorageFilesAll;
-        p.log("Enumerating database files...");
+        p.log(uiText("Enumerating database files...", "データベース内のファイルを列挙しています…"));
         const allDatabaseFiles = await this.getAllDatabaseFiles();
         const allDatabaseMap = new Map(allDatabaseFiles.map((e) => [stripAllPrefixes(this.getPath(e)), e]));
         const currentDatabaseFiles = targetFiles
@@ -1528,7 +1544,7 @@ Offline Changed files: ${files.length}`;
         const eachProgress = createCoalescingNotifier<number>({
             everyCount: 100,
             leading: true,
-            onNotify: (progress) => p.log(`Checking ${progress}/${allFileNames.size}`),
+            onNotify: (progress) => p.log(uiFormat("Checking {0}/{1}", "確認中：{0}/{1}", progress, allFileNames.size)),
         });
         let attempted = 0;
         for (const file of allFileNames) {
@@ -1556,7 +1572,7 @@ Offline Changed files: ${files.length}`;
             this.useStorageFiles(storageToDatabase, showNotice, false),
             this.useDatabaseFiles(databaseToStorage, showNotice, false),
         ];
-        p.log("Start processing...");
+        p.log(uiText("Start processing...", "処理を開始しています…"));
         await Promise.all(processes);
         p.done();
         return [...allFileNames];
@@ -1567,14 +1583,14 @@ Offline Changed files: ${files.length}`;
         const logLevel = getLogLevel(showNotice);
         this._verbose(`Rebuilding hidden files from the storage.`);
         this._log(`Rebuilding hidden files from the storage.`, logLevel);
-        const p = this._progress("[⚙ Rebuild by Storage ]\n", logLevel);
-        p.log("Enumerating local files...");
+        const p = this._progress(uiText("[⚙ Rebuild by Storage ]\n", "[⚙ ストレージから再構築]\n"), logLevel);
+        p.log(uiText("Enumerating local files...", "ローカルファイルを列挙しています…"));
         const currentFilesAll = await this.scanInternalFileNames();
         const currentFiles = targetFiles
             ? currentFilesAll.filter((e) => targetFiles.some((f) => f == e))
             : currentFilesAll;
         p.once(`Storage to Database: ${currentFiles.length} files.`);
-        p.log("Start processing...");
+        p.log(uiText("Start processing...", "処理を開始しています…"));
         this.resetLastProcessedFile(targetFiles);
         await this.useStorageFiles(currentFiles, showNotice, onlyNew);
         p.done();
@@ -1599,8 +1615,8 @@ Offline Changed files: ${files.length}`;
     async rebuildFromDatabase(showNotice: boolean, targetFiles: FilePath[] | false = false, onlyNew = false) {
         const logLevel = getLogLevel(showNotice);
         this._verbose(`Rebuilding hidden files from the local database.`);
-        const p = this._progress("[⚙ Rebuild by Database ]\n", logLevel);
-        p.log("Enumerating database files...");
+        const p = this._progress(uiText("[⚙ Rebuild by Database ]\n", "[⚙ データベースから再構築]\n"), logLevel);
+        p.log(uiText("Enumerating database files...", "データベース内のファイルを列挙しています…"));
         const allFiles = await this.getAllDatabaseFiles();
 
         // THINKING: Should we exclude conflicted or deleted files?
@@ -1613,7 +1629,7 @@ Offline Changed files: ${files.length}`;
 
         p.once(`Database to Storage: ${currentFiles.length} files.`);
         this.resetLastProcessedDatabase(targetFiles);
-        p.log("Start processing...");
+        p.log(uiText("Start processing...", "処理を開始しています…"));
         await this.useDatabaseFiles(currentFiles, showNotice, onlyNew);
         p.done();
         return currentFiles;
@@ -1634,10 +1650,10 @@ Offline Changed files: ${files.length}`;
             );
             return false;
         }
-        const p = initialisationProgress ?? this._progress("[⚙ Initialise]\n", logLevel);
+        const p = initialisationProgress ?? this._progress(uiText("[⚙ Initialise]\n", "[⚙ 初期化]\n"), logLevel);
         // p.log("Resolving conflicts before starting...");
         // await this.resolveConflictOnInternalFiles();
-        p.log("Initialising hidden files sync...");
+        p.log(uiText("Initialising hidden files sync...", "隠しファイルの同期を初期化しています…"));
         // The initialisation progress owns the user-visible Notice. Its child
         // rebuild and scan operations still write ordinary log entries, but
         // must not each create another keep-alive Notice.
@@ -1649,37 +1665,49 @@ Offline Changed files: ${files.length}`;
             : false;
         if (direction == "pushForce" || direction == "push") {
             const onlyNew = direction == "push";
-            p.log(`Started: Storage --> Database ${onlyNew ? "(Only New)" : ""}`);
+            p.log(
+                uiFormat(
+                    "Started: Storage --> Database {0}",
+                    "ストレージからデータベースへの反映を開始しました{0}",
+                    onlyNew ? uiText("(Only New)", "（新規のみ）") : ""
+                )
+            );
             const updatedFiles = await this.rebuildFromStorage(showChildNotices, targetFiles, onlyNew);
             // making doubly sure, No more losing files.
             // I did so many times during the development.
             await this.adoptCurrentStorageFilesAsProcessed(updatedFiles);
             await this.adoptCurrentDatabaseFilesAsProcessed(updatedFiles);
             // And, scan other changes on the database (i.e. files which are on only other devices)
-            p.log("Checking for remaining storage and database changes...");
+            p.log(uiText("Checking for remaining storage and database changes...", "ストレージとデータベースに未反映の変更がないか確認しています…"));
             await this.scanAllStorageChanges(showChildNotices, true, false);
             await this.scanAllDatabaseChanges(showChildNotices, true, false);
         }
         if (direction == "pullForce" || direction == "pull") {
             const onlyNew = direction == "pull";
-            p.log(`Started: Database --> Storage ${onlyNew ? "(Only New)" : ""}`);
+            p.log(
+                uiFormat(
+                    "Started: Database --> Storage {0}",
+                    "データベースからストレージへの反映を開始しました{0}",
+                    onlyNew ? uiText("(Only New)", "（新規のみ）") : ""
+                )
+            );
             const updatedEntries = await this.rebuildFromDatabase(showChildNotices, targetFiles, onlyNew);
             const updatedFiles = updatedEntries.map((e) => stripAllPrefixes(this.getPath(e)));
             // making doubly sure, No more losing files.
             await this.adoptCurrentStorageFilesAsProcessed(updatedFiles);
             await this.adoptCurrentDatabaseFilesAsProcessed(updatedFiles);
             // And, scan other changes on the database (i.e. files which are on only other devices)
-            p.log("Checking for remaining database and storage changes...");
+            p.log(uiText("Checking for remaining database and storage changes...", "データベースとストレージに未反映の変更がないか確認しています…"));
             await this.scanAllDatabaseChanges(showChildNotices, true, false);
             await this.scanAllStorageChanges(showChildNotices, true, false);
         }
         if (direction == "safe") {
-            p.log(`Started: Database <--> Storage (by modified date)`);
+            p.log(uiText("Started: Database <--> Storage (by modified date)", "データベースとストレージの双方向の反映を開始しました（更新日時順）。"));
             const updatedFiles = await this.rebuildMerging(showChildNotices, targetFiles);
             await this.adoptCurrentStorageFilesAsProcessed(updatedFiles);
             await this.adoptCurrentDatabaseFilesAsProcessed(updatedFiles);
             // And, scan other changes on the database (i.e. files which are on only other devices)
-            p.log("Checking for remaining storage and database changes...");
+            p.log(uiText("Checking for remaining storage and database changes...", "ストレージとデータベースに未反映の変更がないか確認しています…"));
             await this.scanAllStorageChanges(showChildNotices, true, false);
             await this.scanAllDatabaseChanges(showChildNotices, true, false);
         }
@@ -1747,7 +1775,12 @@ Offline Changed files: ${files.length}`;
         const liveRevisions = new Set([...(current && current._rev ? [current._rev] : []), ...conflicts]);
         if (!selected || selected._rev !== revision || !liveRevisions.has(revision)) {
             this._log(
-                `Could not use hidden-file revision ${revision} of ${stripAllPrefixes(prefixedFileName)}; the selected revision is no longer live`,
+                uiFormat(
+                    "Could not use hidden-file revision {0} of {1}; the selected revision is no longer live",
+                    "隠しファイル {1} のリビジョン {0} はすでに有効ではないため使用できませんでした。",
+                    revision,
+                    stripAllPrefixes(prefixedFileName)
+                ),
                 LOG_LEVEL_NOTICE
             );
             return false;
@@ -1872,7 +1905,12 @@ Offline Changed files: ${files.length}`;
                 }
                 if (!createIfDifferent) {
                     this._log(
-                        `Could not mark hidden file ${storeFilePath} as revision ${baseRevision}; the storage content differs`,
+                        uiFormat(
+                            "Could not mark hidden file {0} as revision {1}; the storage content differs",
+                            "ストレージの内容が異なるため、隠しファイル {0} にリビジョン {1} を設定できませんでした。",
+                            storeFilePath,
+                            baseRevision
+                        ),
                         LOG_LEVEL_NOTICE
                     );
                     return false;
@@ -2231,8 +2269,8 @@ Offline Changed files: ${files.length}`;
                     // Open the one user-visible progress Notice before saving
                     // the setting. Large Vaults can otherwise appear idle
                     // before the initial file enumeration begins.
-                    initialisationProgress = this._progress("[⚙ Initialise]\n", LOG_LEVEL_NOTICE);
-                    initialisationProgress.log("Preparing Hidden File Sync...");
+                    initialisationProgress = this._progress(uiText("[⚙ Initialise]\n", "[⚙ 初期化]\n"), LOG_LEVEL_NOTICE);
+                    initialisationProgress.log(uiText("Preparing Hidden File Sync...", "隠しファイルの同期を準備しています…"));
                     await this.core.services.setting.applyPartial(
                         {
                             useAdvancedMode: true,
@@ -2247,7 +2285,7 @@ Offline Changed files: ${files.length}`;
                 },
             });
         } catch (error) {
-            initialisationProgress?.done("Failed");
+            initialisationProgress?.done(uiText("Failed", "失敗しました"));
             throw error;
         }
         if (result == "ignored" || result == "disabled" || !initialised) {

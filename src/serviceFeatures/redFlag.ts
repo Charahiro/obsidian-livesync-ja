@@ -1,3 +1,4 @@
+import { uiText, uiFormat } from "@/common/uiText";
 import { LOG_LEVEL_INFO, LOG_LEVEL_NOTICE, LOG_LEVEL_VERBOSE } from "octagonal-wheels/common/logger";
 import type { NecessaryServices } from "@vrtmrz/livesync-commonlib/compat/interfaces/ServiceModule";
 import { createInstanceLogFunction, type LogFunction } from "@vrtmrz/livesync-commonlib/compat/services/lib/logUtils";
@@ -80,7 +81,7 @@ async function askAndActivateRemoteDatabase(host: NecessaryServices<"UI" | "sett
                 return true;
             }
             if (selectedConfig.id === "cancel") {
-                log(`Remote configuration selection cancelled.`, LOG_LEVEL_NOTICE);
+                log(uiText("Remote configuration selection cancelled.", "リモート設定の選択をキャンセルしました。"), LOG_LEVEL_NOTICE);
                 return false;
             }
             const activated = activateRemoteConfiguration(settings, selectedConfig.id);
@@ -89,11 +90,18 @@ async function askAndActivateRemoteDatabase(host: NecessaryServices<"UI" | "sett
                 log(`Activated remote configuration: ${selectedConfig.name}`, LOG_LEVEL_INFO);
                 return true;
             } else {
-                log(`Failed to activate remote configuration: ${selectedConfig.name}`, LOG_LEVEL_NOTICE);
+                log(
+                    uiFormat(
+                        "Failed to activate remote configuration: {0}",
+                        "リモート設定「{0}」を有効にできませんでした。",
+                        selectedConfig.name
+                    ),
+                    LOG_LEVEL_NOTICE
+                );
                 return false;
             }
         } else {
-            log(`No remote configuration selected.`, LOG_LEVEL_NOTICE);
+            log(uiText("No remote configuration selected.", "リモート設定が選択されていません。"), LOG_LEVEL_NOTICE);
             return false;
         }
     }
@@ -144,7 +152,7 @@ export function createFetchAllFlagHandler(
         const method =
             await host.services.UI.dialogManager.openWithExplicitCancel<FetchEverythingResult>(FetchEverything);
         if (method === "cancelled") {
-            log("Fetch everything cancelled by user.", LOG_LEVEL_NOTICE);
+            log(uiText("Fetch everything cancelled by user.", "すべてのデータの取得をキャンセルしました。"), LOG_LEVEL_NOTICE);
             return await cancelScheduledInitialisation(host, log, cleanupFlag);
         }
         const { vault, extra } = method;
@@ -171,7 +179,7 @@ export function createFetchAllFlagHandler(
         } as const;
 
         if (!(await adjustSettingToRemoteIfNeeded(host, log, extra, settings))) {
-            log("Fetch initialisation cancelled by user.", LOG_LEVEL_NOTICE);
+            log(uiText("Fetch initialisation cancelled by user.", "取得の初期化をキャンセルしました。"), LOG_LEVEL_NOTICE);
             return await cancelScheduledInitialisation(host, log, cleanupFlag);
         }
         return await processVaultInitialisation(
@@ -186,7 +194,13 @@ export function createFetchAllFlagHandler(
                 );
                 await host.serviceModules.rebuilder.$fetchLocal(makeLocalChunkBeforeSync, !makeLocalFilesBeforeSync);
                 await cleanupFlag();
-                log("Fetch everything operation completed. Vault files will be gradually synced.", LOG_LEVEL_NOTICE);
+                log(
+                    uiText(
+                        "Fetch everything operation completed. Vault files will be gradually synced.",
+                        "すべてのデータの取得が完了しました。Vault のファイルは順次同期されます。"
+                    ),
+                    LOG_LEVEL_NOTICE
+                );
                 return true;
             },
             "resume-on-success"
@@ -202,7 +216,10 @@ export function createFetchAllFlagHandler(
                 if (res) return await verifyAndUnlockSuspension(host, log);
             } catch (ex) {
                 log(
-                    "Could not prepare or finish the scheduled fetch. File and database reflection remain suspended.",
+                    uiText(
+                        "Could not prepare or finish the scheduled fetch. File and database reflection remain suspended.",
+                        "予約した取得の準備または完了処理に失敗しました。ファイルとデータベースへの反映は引き続き停止しています。"
+                    ),
                     LOG_LEVEL_NOTICE
                 );
                 log(ex, LOG_LEVEL_VERBOSE);
@@ -254,7 +271,13 @@ export async function adjustSettingToRemote(
             const retryRemoteSettings = $msg("Retry");
             const useDeviceSettings = $msg("Use this device's settings");
             const cancelInitialisation = $msg("Cancel");
-            log("Could not read synchronisation settings from the remote.", LOG_LEVEL_NOTICE);
+            log(
+                uiText(
+                    "Could not read synchronisation settings from the remote.",
+                    "リモートから同期設定を読み取れませんでした。"
+                ),
+                LOG_LEVEL_NOTICE
+            );
             log(remoteResult.error, LOG_LEVEL_VERBOSE);
             if (operation === "rebuild") {
                 const choice = await host.services.UI.confirm.askSelectStringDialogue(
@@ -295,14 +318,26 @@ export async function adjustSettingToRemote(
             // shared synchronisation settings. The remote lookup above remains a connection
             // preflight, but settings from the database which is about to be replaced must not
             // overwrite intentional local changes such as enabling E2EE.
-            log("Rebuild will use this device's synchronisation settings.", LOG_LEVEL_NOTICE);
+            log(
+                uiText(
+                    "Rebuild will use this device's synchronisation settings.",
+                    "この端末の同期設定で再構築します。"
+                ),
+                LOG_LEVEL_NOTICE
+            );
             return true;
         }
 
         const remoteTweaks = remoteResult.values;
         const assessment = assessTweakCompatibility(config, remoteTweaks);
         if (assessment.alignment === "matched") {
-            log("Remote configuration matches local configuration. No changes applied.", LOG_LEVEL_NOTICE);
+            log(
+                uiText(
+                    "Remote configuration matches local configuration. No changes applied.",
+                    "リモートとローカルの設定が一致しているため、変更はありません。"
+                ),
+                LOG_LEVEL_NOTICE
+            );
         } else {
             await host.services.UI.confirm.askSelectStringDialogue(
                 `このデバイスの設定がサーバー設定と一部異なっていたため、互換性のない部分をサーバー設定で補完しました。`,
@@ -319,7 +354,7 @@ export async function adjustSettingToRemote(
             ...assessment.adoptPreferred.changes,
         } satisfies ObsidianLiveSyncSettings;
         await host.services.setting.applyExternalSettings(config, true);
-        log("Remote configuration applied.", LOG_LEVEL_NOTICE);
+        log(uiText("Remote configuration applied.", "リモート設定を適用しました。"), LOG_LEVEL_NOTICE);
         return true;
     }
 }
@@ -350,7 +385,7 @@ export async function adjustSettingToRemoteIfNeeded(
 
     const canProceed = await adjustSettingToRemote(host, log, config, operation);
     if (!canProceed) {
-        log("Remote configuration not applied.", LOG_LEVEL_NOTICE);
+        log(uiText("Remote configuration not applied.", "リモート設定は適用されませんでした。"), LOG_LEVEL_NOTICE);
     }
     return canProceed;
 }
@@ -416,14 +451,19 @@ export async function processVaultInitialisation(
             return result;
         } catch (ex) {
             log(
-                ex instanceof FlagCleanupError ? ex.message : "Error during vault initialisation process.",
+                ex instanceof FlagCleanupError
+                    ? ex.message
+                    : uiText(
+                          "Error during vault initialisation process.",
+                          "Vault の初期化処理中にエラーが発生しました。"
+                      ),
                 LOG_LEVEL_NOTICE
             );
             log(ex, LOG_LEVEL_VERBOSE);
             return false;
         }
     } catch (ex) {
-        log("Error during vault initialisation.", LOG_LEVEL_NOTICE);
+        log(uiText("Error during vault initialisation.", "Vault の初期化中にエラーが発生しました。"), LOG_LEVEL_NOTICE);
         log(ex, LOG_LEVEL_VERBOSE);
         return false;
     } finally {
@@ -499,18 +539,18 @@ export function createRebuildFlagHandler(
             { isP2P: boolean }
         >(RebuildEverything, { isP2P: isP2PMainRemote(settings) });
         if (method === "cancelled") {
-            log("Rebuild everything cancelled by user.", LOG_LEVEL_NOTICE);
+            log(uiText("Rebuild everything cancelled by user.", "すべてのデータの再構築をキャンセルしました。"), LOG_LEVEL_NOTICE);
             return await cancelScheduledInitialisation(host, log, cleanupFlag);
         }
         const { extra } = method;
         if (!(await adjustSettingToRemoteIfNeeded(host, log, extra, settings, "rebuild"))) {
-            log("Rebuild initialisation cancelled by user.", LOG_LEVEL_NOTICE);
+            log(uiText("Rebuild initialisation cancelled by user.", "再構築の初期化をキャンセルしました。"), LOG_LEVEL_NOTICE);
             return await cancelScheduledInitialisation(host, log, cleanupFlag);
         }
         return await processVaultInitialisation(host, log, async () => {
             await host.serviceModules.rebuilder.$rebuildEverything();
             await cleanupFlag();
-            log("Rebuild everything operation completed.", LOG_LEVEL_NOTICE);
+            log(uiText("Rebuild everything operation completed.", "すべてのデータの再構築が完了しました。"), LOG_LEVEL_NOTICE);
             return true;
         });
     };
@@ -541,13 +581,22 @@ export function createSuspendFlagHandler(
 
     // Handle the suspend all scheduled operation
     const onScheduled = async () => {
-        log("SCRAM is detected. All operations are suspended.", LOG_LEVEL_NOTICE);
+        log(
+            uiText(
+                "SCRAM is detected. All operations are suspended.",
+                "SCRAM を検出しました。すべての操作を停止しています。"
+            ),
+            LOG_LEVEL_NOTICE
+        );
         return await processVaultInitialisation(
             host,
             log,
             async () => {
                 log(
-                    "All operations are suspended as per SCRAM.\nLogs will be written to the file. This might be a performance impact.",
+                    uiText(
+                        "All operations are suspended as per SCRAM.\nLogs will be written to the file. This might be a performance impact.",
+                        "SCRAM によりすべての操作を停止しています。\nログをファイルに書き込むため、動作が遅くなる場合があります。"
+                    ),
                     LOG_LEVEL_NOTICE
                 );
                 await host.services.setting.applyPartial({ writeLogToTheFile: true }, true);

@@ -326,7 +326,10 @@ export class SetupManager extends AbstractModule {
             return true;
         } catch (error) {
             this._log(
-                "The remote path identity could not be inspected. Settings have not been applied.",
+                uiText(
+                    "The remote path identity could not be inspected. Settings have not been applied.",
+                    "リモートのパスの識別方法を確認できませんでした。設定は適用されていません。"
+                ),
                 LOG_LEVEL_NOTICE
             );
             this._log(error, LOG_LEVEL_VERBOSE);

@@ -1,3 +1,4 @@
+import { uiFormat } from "@/common/uiText";
 import {
     FlagFilesHumanReadable,
     FlagFilesOriginal,
@@ -9,7 +10,13 @@ export class FlagCleanupError extends Error {
         name: string,
         readonly originalError?: unknown
     ) {
-        super(`Could not remove or verify ${name}. The operation may be offered again on restart.`);
+        super(
+            uiFormat(
+                "Could not remove or verify {0}. The operation may be offered again on restart.",
+                "{0} を削除または確認できませんでした。再起動時に同じ操作を再び求められる場合があります。",
+                name
+            )
+        );
     }
 }
 

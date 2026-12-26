@@ -1,3 +1,4 @@
+import { uiText } from "@/common/uiText";
 import type { ObsidianLiveSyncSettings } from "@vrtmrz/livesync-commonlib/compat/common/types";
 import type { AppLifecycleService } from "@vrtmrz/livesync-commonlib/compat/services/base/AppLifecycleService";
 import type {
@@ -240,7 +241,10 @@ async function applyVisibilityChange(context: VisibilityLifecycleContext): Promi
     }
     if (!pendingFileEventsCommitted) {
         context.log(
-            "Pending file events remain because their commit did not complete before the window visibility changed.",
+            uiText(
+                "Pending file events remain because their commit did not complete before the window visibility changed.",
+                "ウィンドウの表示状態が変わる前に書き込みが完了しなかったため、保留中のファイルイベントが残っています。"
+            ),
             LOG_LEVEL_NOTICE
         );
     }

@@ -1,3 +1,4 @@
+import { uiFormat } from "@/common/uiText";
 import type { RemoteDBSettings } from "@vrtmrz/livesync-commonlib/compat/common/types";
 import type {
     ConnectionProbeFactory,
@@ -54,7 +55,7 @@ function createCouchDBConnectionProbe(
                 const { db_name: dbName } = (await response.json()) as { db_name?: unknown };
                 if (options.showResult) {
                     const name = typeof dbName === "string" ? dbName : snapshot.couchDB_DBNAME;
-                    Logger(`Connected to ${name} successfully`, LOG_LEVEL_NOTICE);
+                    Logger(uiFormat("Connected to {0} successfully", "{0} に接続しました。", name), LOG_LEVEL_NOTICE);
                 }
                 return { ok: true };
             } catch (error) {

@@ -1,4 +1,5 @@
 import { parse } from "yaml";
+import { auditUiSource } from "./auditUiText.ts";
 import * as ts from "typescript";
 import { commonlibEnglishMessages } from "@vrtmrz/livesync-commonlib/context";
 
@@ -301,7 +302,17 @@ function collectCommandNames(filename: string): string[] {
     return names;
 }
 
-for (const filename of collectSourceFiles(path.join(root, "src"))) {
+const translatedKeys = new Set([...japanese.keys(), ...provisionalJapanese]);
+const catalogueKeys = new Set(english.keys());
+const uiIssues: string[] = [];
+const uiSources = [
+    ...collectSourceFiles(path.join(root, "src")),
+    // WebPeer is a separate application. UITest.svelte is a development fixture.
+    ...collectSourceFiles(path.join(root, "src/apps/webpeer/src")).filter(
+        (file) => path.basename(file) !== "UITest.svelte"
+    ),
+];
+for (const filename of uiSources) {
     const source = fs.readFileSync(filename, "utf8");
     const parsed = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true);
     const translationCall = /(?:\$msg|translateMessage)\(\s*(["'])(.*?)\1/g;
@@ -313,6 +324,7 @@ for (const filename of collectSourceFiles(path.join(root, "src"))) {
     }
 
     const relativeFilename = path.relative(root, filename).split(path.sep).join("/");
+    uiIssues.push(...auditUiSource(relativeFilename, source, translatedKeys, catalogueKeys));
     if (
         relativeFilename === "src/features/P2PSync/TurnConfiguration.svelte" ||
         relativeFilename.startsWith("src/modules/features/SetupWizard/dialogs/")
@@ -368,6 +380,7 @@ for (const filename of collectSourceFiles(path.join(root, "src"))) {
     visit(parsed);
 }
 
+if (uiIssues.length) errors.push(`Untranslated or invalid UI text (${uiIssues.length}):\n${uiIssues.join("\n")}`);
 const turnErrorSource = fs.readFileSync(path.join(root, "src/features/P2PSync/turnErrorText.ts"), "utf8");
 const translatedTurnErrors = new Set([...turnErrorSource.matchAll(/case "([^"]+)":/g)].map((match) => match[1]));
 for (const filename of ["src/integrations/turnSettings.ts", "src/integrations/cloudflare/settings.ts"]) {

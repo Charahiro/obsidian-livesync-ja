@@ -460,7 +460,13 @@ export class ObsidianLiveSyncSettingTab extends PluginSettingTab {
             trialSetting
         );
         if (!probe) {
-            Logger("Connection testing is unavailable for the current settings.", LOG_LEVEL_NOTICE);
+            Logger(
+                uiText(
+                    "Connection testing is unavailable for the current settings.",
+                    "現在の設定では接続テストを実行できません。"
+                ),
+                LOG_LEVEL_NOTICE
+            );
             return;
         }
         await withOwnedRemoteResource(probe, async (ownedProbe) => {

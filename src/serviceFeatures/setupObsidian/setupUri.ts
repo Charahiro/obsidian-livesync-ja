@@ -100,8 +100,8 @@ async function generateAndCopySetupURI(
         if (result.usableUntil !== choice.usableUntil || !isTimeBoundSetupURIUsableNow(result.usableUntil)) {
             continue;
         }
-        if (await host.services.UI.promptCopyToClipboard("Setup URI", result.uri)) {
-            log("Setup URI copied to clipboard", LOG_LEVEL_NOTICE);
+        if (await host.services.UI.promptCopyToClipboard(uiText("Setup URI", "セットアップ URI"), result.uri)) {
+            log(uiText("Setup URI copied to clipboard", "セットアップ URI をクリップボードにコピーしました。"), LOG_LEVEL_NOTICE);
         }
         return;
     }

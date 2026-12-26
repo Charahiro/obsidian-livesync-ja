@@ -48,7 +48,7 @@ export function panePatches(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElemen
             };
             if (await migrateDatabases("to IndexedDB", this.core.localDatabase.localDatabase, openTo)) {
                 Logger(
-                    "Migration to IndexedDB completed. Obsidian will be restarted with new configuration immediately.",
+                    $msg("Ui.Settings.Patches.MigrationIndexedDbCompleted"),
                     LOG_LEVEL_NOTICE
                 );
                 // this.plugin.settings.useIndexedDBAdapter = true;
@@ -69,7 +69,7 @@ export function panePatches(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElemen
             };
             if (await migrateDatabases("to IDB", this.core.localDatabase.localDatabase, openTo)) {
                 Logger(
-                    "Migration to IDB completed. Obsidian will be restarted with new configuration immediately.",
+                    $msg("Ui.Settings.Patches.MigrationIdbCompleted"),
                     LOG_LEVEL_NOTICE
                 );
                 await this.core.services.setting.applyPartial({ useIndexedDBAdapter: false }, true);
@@ -101,10 +101,10 @@ export function panePatches(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElemen
             if (!useIndexedDBAdapter) {
                 setting.addButton((button) => {
                     button.setButtonText($msg("Switch to IndexedDB")).onClick(async () => {
-                        Logger("Migrating all data to IndexedDB...", LOG_LEVEL_NOTICE);
+                        Logger($msg("Ui.Settings.Patches.MigratingToIndexedDb"), LOG_LEVEL_NOTICE);
                         await migrateAllToIndexedDB();
                         Logger(
-                            "Migration to IndexedDB completed. Please switch the adapter and restart Obsidian.",
+                            $msg("Ui.Settings.Patches.MigrationIndexedDbCompletedFollowUp"),
                             LOG_LEVEL_NOTICE
                         );
                     });
@@ -112,10 +112,10 @@ export function panePatches(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElemen
             } else {
                 setting.addButton((button) => {
                     button.setButtonText($msg("Switch to IDB")).onClick(async () => {
-                        Logger("Migrating all data to IDB...", LOG_LEVEL_NOTICE);
+                        Logger($msg("Ui.Settings.Patches.MigratingToIdb"), LOG_LEVEL_NOTICE);
                         await migrateAllToIDB();
                         Logger(
-                            "Migration to IDB completed. Please switch the adapter and restart Obsidian.",
+                            $msg("Ui.Settings.Patches.MigrationIdbCompletedFollowUp"),
                             LOG_LEVEL_NOTICE
                         );
                     });
@@ -225,17 +225,19 @@ export function panePatches(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElemen
         }
 
         this.addOnSaved("maxMTimeForReflectEvents", async (key) => {
-            const buttons = ["Restart Now", "Later"] as const;
+            const restart = $msg("Ui.Settings.Patches.RemediationRestartNow");
+            const later = $msg("Ui.Settings.Patches.RemediationRestartLater");
+            const buttons = [restart, later] as const;
             const reboot = await this.core.confirm.askSelectStringDialogue(
-                "Restarting Obsidian is strongly recommended. Until restart, some changes may not take effect, and display may be inconsistent. Are you sure to restart now?",
+                $msg("Ui.Settings.Patches.RemediationRestartMessage"),
                 buttons,
                 {
-                    title: "Remediation Setting Changed",
-                    defaultAction: "Restart Now",
+                    title: $msg("Ui.Settings.Patches.RemediationChanged"),
+                    defaultAction: restart,
                 }
             );
-            if (reboot !== "Later") {
-                Logger("Remediation setting changed. Restarting Obsidian...", LOG_LEVEL_NOTICE);
+            if (reboot !== later) {
+                Logger($msg("Ui.Settings.Patches.RemediationRestarting"), LOG_LEVEL_NOTICE);
                 this.services.appLifecycle.performRestart();
             }
         });

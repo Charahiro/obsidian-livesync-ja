@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { uiText } from "@/common/uiText";
     import DialogHeader from "@/modules/services/LiveSyncUI/components/DialogHeader.svelte";
     import Guidance from "@/modules/services/LiveSyncUI/components/Guidance.svelte";
     import Decision from "@/modules/services/LiveSyncUI/components/Decision.svelte";
@@ -268,7 +269,7 @@
     <InputRow label={translateMessage("Custom Headers")}>
         <textarea
             name="bucket-custom-headers"
-            placeholder="e.g., x-example-header: value\n another-header: value2"
+            placeholder={uiText("e.g., x-example-header: value\n another-header: value2", "例：x-example-header: value\nanother-header: value2")}
             bind:value={syncSetting.bucketCustomHeaders}
             autocapitalize="off"
             spellcheck="false"

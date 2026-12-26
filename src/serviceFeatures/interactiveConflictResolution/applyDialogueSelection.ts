@@ -1,4 +1,4 @@
-import { uiText } from "@/common/uiText";
+import { uiText, uiFormat } from "@/common/uiText";
 import {
     LEAVE_TO_SUBSEQUENT,
     LOG_LEVEL_NOTICE,
@@ -70,13 +70,29 @@ export async function applyDialogueSelection(
     }
     if (typeof selection !== "string" || !isRevisionInReviewedPair(selection, reviewed)) {
         const unexpected = typeof selection === "string" ? selection : typeof selection;
-        dependencies.log(`Merge: Something went wrong: ${filename}, (${unexpected})`, LOG_LEVEL_NOTICE);
+        dependencies.log(
+            uiFormat(
+                "Merge: Something went wrong: {0}, ({1})",
+                "マージ中に問題が発生しました：{0}（{1}）",
+                filename,
+                unexpected
+            ),
+            LOG_LEVEL_NOTICE
+        );
         return false;
     }
     // A direct selection returns the revision to delete.
     const deletionResult = await dependencies.conflict.resolveByDeletingRevision(filename, selection, "UI Selected");
     if (deletionResult === MISSING_OR_ERROR) {
-        dependencies.log(`Merge: Something went wrong: ${filename}, (${selection})`, LOG_LEVEL_NOTICE);
+        dependencies.log(
+            uiFormat(
+                "Merge: Something went wrong: {0}, ({1})",
+                "マージ中に問題が発生しました：{0}（{1}）",
+                filename,
+                selection
+            ),
+            LOG_LEVEL_NOTICE
+        );
         return false;
     }
     return true;
@@ -110,7 +126,11 @@ async function applyConcatenation(
         });
     if (deletionResult === MISSING_OR_ERROR) {
         dependencies.log(
-            `The text was combined. However, '${targetPath}' may still show an earlier version. Please check the file and any remaining conflicts.`,
+            uiFormat(
+                "The text was combined. However, '{0}' may still show an earlier version. Please check the file and any remaining conflicts.",
+                "テキストを結合しましたが、「{0}」には以前のバージョンが表示されている可能性があります。ファイルと残っている競合を確認してください。",
+                targetPath
+            ),
             LOG_LEVEL_NOTICE
         );
         return false;

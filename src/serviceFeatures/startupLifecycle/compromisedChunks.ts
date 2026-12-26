@@ -1,3 +1,4 @@
+import { uiText, uiFormat } from "@/common/uiText";
 import {
     LOG_LEVEL_NOTICE,
     LOG_LEVEL_VERBOSE,
@@ -57,17 +58,37 @@ export async function checkCompromisedChunks(dependencies: CompromisedChunksDepe
             ? await remote.countCompromisedChunks()
             : 0;
     if (localCompromised === false) {
-        Logger(`Failed to count compromised chunks in local database`, LOG_LEVEL_NOTICE);
+        Logger(
+            uiText(
+                "Failed to count compromised chunks in local database",
+                "ローカルデータベースの破損チャンクを集計できませんでした。"
+            ),
+            LOG_LEVEL_NOTICE
+        );
         return false;
     }
     if (remoteCompromised === false) {
-        Logger(`Failed to count compromised chunks in remote database`, LOG_LEVEL_NOTICE);
+        Logger(
+            uiText(
+                "Failed to count compromised chunks in remote database",
+                "リモートデータベースの破損チャンクを集計できませんでした。"
+            ),
+            LOG_LEVEL_NOTICE
+        );
         return false;
     }
     if (remoteCompromised === 0 && localCompromised === 0) {
         return true;
     }
-    Logger(`Found compromised chunks : ${localCompromised} in local, ${remoteCompromised} in remote`, LOG_LEVEL_NOTICE);
+    Logger(
+        uiFormat(
+            "Found compromised chunks : {0} in local, {1} in remote",
+            "破損チャンクがローカルに {0} 件、リモートに {1} 件見つかりました。",
+            localCompromised,
+            remoteCompromised
+        ),
+        LOG_LEVEL_NOTICE
+    );
     const title = $msg("moduleMigration.insecureChunkExist.title");
     const msg = $msg("moduleMigration.insecureChunkExist.message");
     const REBUILD = $msg("moduleMigration.insecureChunkExist.buttons.rebuild");

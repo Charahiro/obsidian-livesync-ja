@@ -12,7 +12,7 @@ import { Logger } from "@vrtmrz/livesync-commonlib/compat/common/logger";
 import { shouldBeIgnored } from "@vrtmrz/livesync-commonlib/compat/string_and_binary/path";
 import { Menu, TFile, diff_match_patch, setIcon } from "@/deps.ts";
 import { $msg as catalogueMessage } from "@/common/translation";
-import { uiText, uiTextFromMap } from "@/common/uiText";
+import { uiText, uiTextFromMap, uiFormat } from "@/common/uiText";
 import { Semaphore } from "octagonal-wheels/concurrency/semaphore";
 import { LiveSyncSetting as Setting } from "./LiveSyncSetting.ts";
 import {
@@ -342,7 +342,14 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
                                     .then(() => action.run())
                                     .catch((error) => {
                                         Logger(error, LOG_LEVEL_VERBOSE);
-                                        Logger(`Repair action '${action.title}' failed`, LOG_LEVEL_NOTICE);
+                                        Logger(
+                                            uiFormat(
+                                                "Repair action '{0}' failed",
+                                                "修復操作「{0}」に失敗しました。",
+                                                action.title
+                                            ),
+                                            LOG_LEVEL_NOTICE
+                                        );
                                     })
                                     .finally(() => {
                                         if (button.isConnected) {
@@ -501,7 +508,14 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
             }
             const file = (await addOn.scanInternalFiles()).find((entry) => entry.path === path);
             if (!file) {
-                Logger(`Failed to find the file in the internal files: ${path}`, LOG_LEVEL_NOTICE);
+                Logger(
+                    uiFormat(
+                        "Failed to find the file in the internal files: {0}",
+                        "内部ファイルに見つかりませんでした：{0}",
+                        path
+                    ),
+                    LOG_LEVEL_NOTICE
+                );
                 return false;
             }
             return { addOn, file };
@@ -550,7 +564,12 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
             const revision = latest.revisions.find(({ metadata }) => metadata.revision === selectedRevision);
             if (!latest.information.storage.exists || !revision || revision.loadedEntry === false) {
                 Logger(
-                    `Could not compare ${path} revision ${selectedRevision}; the Vault file or selected live revision is no longer readable`,
+                    uiFormat(
+                        "Could not compare {0} revision {1}; the Vault file or selected live revision is no longer readable",
+                        "{0} のリビジョン {1} を比較できませんでした。Vault のファイルまたは選択したリビジョンが利用できなくなりました。",
+                        path,
+                        selectedRevision
+                    ),
                     LOG_LEVEL_NOTICE
                 );
                 return false;
@@ -608,14 +627,24 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
                 if (refreshed.requiresAttention) {
                     addRepairResult(refreshed);
                 } else {
-                    Logger(`Verification no longer reports a problem for ${path}`, LOG_LEVEL_NOTICE);
+                    Logger(
+                        uiFormat(
+                            "Verification no longer reports a problem for {0}",
+                            "検証の結果、{0} に問題は見つかりませんでした。",
+                            path
+                        ),
+                        LOG_LEVEL_NOTICE
+                    );
                 }
             };
             const runMutation = async (description: string, mutation: () => Promise<boolean>) => {
                 try {
                     const succeeded = await mutation();
                     if (!succeeded) {
-                        Logger(`${description} failed: ${path}`, LOG_LEVEL_NOTICE);
+                        Logger(
+                            uiFormat("{0} failed: {1}", "{0} に失敗しました：{1}", description, path),
+                            LOG_LEVEL_NOTICE
+                        );
                     }
                 } finally {
                     await refresh();
@@ -644,7 +673,13 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
                     }
                     const result = await discardLiveBranch(this.core, path, revision);
                     Logger(
-                        `Discard database branch ${revision} of ${path}: ${result}`,
+                        uiFormat(
+                            "Discard database branch {0} of {1}: {2}",
+                            "{1} のデータベースの分岐 {0} の処理結果：{2}",
+                            revision,
+                            path,
+                            result === "discarded" ? uiText("discarded", "破棄しました") : result
+                        ),
                         result === "discarded" ? LOG_LEVEL_NOTICE : LOG_LEVEL_VERBOSE
                     );
                     await refresh();
@@ -912,8 +947,18 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
                             const loaded = await retryReadFileDatabaseRevision(this.core, path, metadata.revision!);
                             Logger(
                                 loaded
-                                    ? `Revision ${metadata.revision} of ${path} is readable after retry`
-                                    : `Revision ${metadata.revision} of ${path} remains unreadable`,
+                                    ? uiFormat(
+                                          "Revision {0} of {1} is readable after retry",
+                                          "再試行により {1} のリビジョン {0} を読み取れました。",
+                                          metadata.revision,
+                                          path
+                                      )
+                                    : uiFormat(
+                                          "Revision {0} of {1} remains unreadable",
+                                          "{1} のリビジョン {0} は再試行後も読み取れません。",
+                                          metadata.revision,
+                                          path
+                                      ),
                                 LOG_LEVEL_NOTICE
                             );
                             await refresh();
@@ -947,7 +992,13 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
                             }
                             const result = await discardUnreadableLiveRevision(this.core, path, metadata.revision!);
                             Logger(
-                                `Discard unreadable revision ${metadata.revision} of ${path}: ${result}`,
+                                uiFormat(
+                                    "Discard unreadable revision {0} of {1}: {2}",
+                                    "{1} の読み取れないリビジョン {0} の処理結果：{2}",
+                                    metadata.revision,
+                                    path,
+                                    result === "discarded" ? uiText("discarded", "破棄しました") : result
+                                ),
                                 result === "discarded" ? LOG_LEVEL_NOTICE : LOG_LEVEL_VERBOSE
                             );
                             await refresh();
@@ -1080,7 +1131,14 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
                     .setCta()
                     .onClick(async () => {
                         resultArea.replaceChildren();
-                        Logger("Start inspecting file/database state", LOG_LEVEL_NOTICE, "verify");
+                        Logger(
+                            uiText(
+                                "Start inspecting file/database state",
+                                "ファイルとデータベースの状態を検査しています。"
+                            ),
+                            LOG_LEVEL_NOTICE,
+                            "verify"
+                        );
                         this.core.localDatabase.clearCaches();
                         const { context, database } = this.services;
                         const legacy = await listLegacyInlineFiles({
@@ -1119,7 +1177,12 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
                             i++;
                             if (i % 25 == 0)
                                 Logger(
-                                    `Checking ${i}/${allPaths.length} files \n`,
+                                    uiFormat(
+                                        "Checking {0}/{1} files \n",
+                                        "ファイルを検査中：{0}/{1} 件\n",
+                                        i,
+                                        allPaths.length
+                                    ),
                                     LOG_LEVEL_NOTICE,
                                     "verify-processed"
                                 );
@@ -1156,19 +1219,33 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
                                         Logger(`Compare: SAME: ${path}`);
                                     }
                                 } catch (ex) {
-                                    Logger(`Error while processing ${path}`, LOG_LEVEL_NOTICE);
+                                    Logger(
+                                        uiFormat(
+                                            "Error while processing {0}",
+                                            "{0} の処理中にエラーが発生しました。",
+                                            path
+                                        ),
+                                        LOG_LEVEL_NOTICE
+                                    );
                                     Logger(ex, LOG_LEVEL_VERBOSE);
                                 } finally {
                                     releaser();
                                     incProc();
                                 }
                             } catch (ex) {
-                                Logger(`Error while processing without semaphore ${path}`, LOG_LEVEL_NOTICE);
+                                Logger(
+                                    uiFormat(
+                                        "Error while processing without semaphore {0}",
+                                        "セマフォを使用せずに {0} を処理中にエラーが発生しました。",
+                                        path
+                                    ),
+                                    LOG_LEVEL_NOTICE
+                                );
                                 Logger(ex, LOG_LEVEL_VERBOSE);
                             }
                         });
                         await Promise.all(processes);
-                        Logger("done", LOG_LEVEL_NOTICE, "verify");
+                        Logger(uiText("done", "完了"), LOG_LEVEL_NOTICE, "verify");
                         // Logger(`${i}/${files.length}\n`, LOG_LEVEL_NOTICE, "verify-processed");
                     })
             );
@@ -1254,37 +1331,68 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
                                     const ret = await this.core.localDatabase.putRaw(newDoc, { force: true });
                                     if (ret.ok) {
                                         Logger(
-                                            `${docName} has been converted as conflicted document`,
+                                            uiFormat(
+                                                "{0} has been converted as conflicted document",
+                                                "{0} を競合のある文書として変換しました。",
+                                                docName
+                                            ),
                                             LOG_LEVEL_NOTICE
                                         );
                                         doc._deleted = true;
                                         if ((await this.core.localDatabase.putRaw(doc)).ok) {
-                                            Logger(`Old ${docName} has been deleted`, LOG_LEVEL_NOTICE);
+                                            Logger(
+                                                uiFormat(
+                                                    "Old {0} has been deleted",
+                                                    "古い {0} を削除しました。",
+                                                    docName
+                                                ),
+                                                LOG_LEVEL_NOTICE
+                                            );
                                         }
                                         await this.services.conflict.queueCheckForIfOpen(docName as FilePathWithPrefix);
                                     } else {
-                                        Logger(`Converting ${docName} Failed!`, LOG_LEVEL_NOTICE);
+                                        Logger(
+                                            uiFormat("Converting {0} Failed!", "{0} を変換できませんでした。", docName),
+                                            LOG_LEVEL_NOTICE
+                                        );
                                         Logger(ret, LOG_LEVEL_VERBOSE);
                                     }
                                 } catch (ex: unknown) {
                                     if (isNotFoundError(ex)) {
                                         // We can perform this safely
                                         if ((await this.core.localDatabase.putRaw(newDoc)).ok) {
-                                            Logger(`${docName} has been converted`, LOG_LEVEL_NOTICE);
+                                            Logger(
+                                                uiFormat("{0} has been converted", "{0} を変換しました。", docName),
+                                                LOG_LEVEL_NOTICE
+                                            );
                                             doc._deleted = true;
                                             if ((await this.core.localDatabase.putRaw(doc)).ok) {
-                                                Logger(`Old ${docName} has been deleted`, LOG_LEVEL_NOTICE);
+                                                Logger(
+                                                    uiFormat(
+                                                        "Old {0} has been deleted",
+                                                        "古い {0} を削除しました。",
+                                                        docName
+                                                    ),
+                                                    LOG_LEVEL_NOTICE
+                                                );
                                             }
                                         }
                                     } else {
-                                        Logger(`Something went wrong while converting ${docName}`, LOG_LEVEL_NOTICE);
+                                        Logger(
+                                            uiFormat(
+                                                "Something went wrong while converting {0}",
+                                                "{0} の変換中に問題が発生しました。",
+                                                docName
+                                            ),
+                                            LOG_LEVEL_NOTICE
+                                        );
                                         Logger(ex, LOG_LEVEL_VERBOSE);
                                         // Something wrong.
                                     }
                                 }
                             }
                         }
-                        Logger(`Converting finished`, LOG_LEVEL_NOTICE);
+                        Logger(uiText("Converting finished", "変換が完了しました。"), LOG_LEVEL_NOTICE);
                     })
             );
     });
@@ -1312,7 +1420,7 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
                 .setButtonText(catalogueMessage("Delete"))
                 .setDisabled(false)
                 .onClick(async () => {
-                    Logger(`Deleting customization sync data`, LOG_LEVEL_NOTICE);
+                    Logger(uiText("Deleting customization sync data", "カスタマイズ同期のデータを削除しています…"), LOG_LEVEL_NOTICE);
                     const entriesToDelete = await this.core.localDatabase.allDocsRaw({
                         startkey: "ix:",
                         endkey: "ix:\u{10ffff}",
@@ -1325,7 +1433,11 @@ export function paneHatch(this: ObsidianLiveSyncSettingTab, paneEl: HTMLElement,
                     const r = await this.core.localDatabase.bulkDocsRaw(newData);
                     // Do not care about the result.
                     Logger(
-                        `${r.length} items have been removed, to confirm how many items are left, please perform it again.`,
+                        uiFormat(
+                            "{0} items have been removed, to confirm how many items are left, please perform it again.",
+                            "{0} 件を削除しました。残りの件数を確認するには、もう一度実行してください。",
+                            r.length
+                        ),
                         LOG_LEVEL_NOTICE
                     );
                 })
