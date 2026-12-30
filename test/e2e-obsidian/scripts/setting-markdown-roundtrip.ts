@@ -1,6 +1,19 @@
 import { deepStrictEqual } from "node:assert";
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+    enablePluginAndSave,
+    ensurePluginLoaded,
+    installBuiltPlugin,
+    launchObsidian,
+    preseedLocalStorage,
+    preseedTrustedVaultState,
+    trustVaultIfPrompted,
+    waitForObsidianPageVault,
+    waitForObsidianUiIdle,
+    waitForPluginCatalogue,
+    waitForPluginReady,
+} from "@vrtmrz/obsidian-test-session";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { parse } from "yaml";
@@ -59,31 +72,125 @@ const protectedConnectionKeys = [
     "bucketCustomHeaders",
 ];
 
+// The shared session sends a second open URI via the CLI. On Windows that could reach a personal instance.
+async function startWindowsSession({
+    binary,
+    vault,
+    pluginData,
+    localStorageEntries,
+}: StartObsidianLiveSyncSessionOptions) {
+    const pluginId = "obsidian-livesync";
+    const cliEnv = {
+        ...process.env,
+        APPDATA: vault.xdgConfigPath,
+        LOCALAPPDATA: vault.xdgCachePath,
+        USERPROFILE: vault.homePath,
+        HOME: vault.homePath,
+        XDG_CONFIG_HOME: vault.xdgConfigPath,
+        XDG_CACHE_HOME: vault.xdgCachePath,
+        XDG_DATA_HOME: vault.xdgDataPath,
+        E2E_OBSIDIAN_ARGS: "",
+        E2E_OBSIDIAN_USE_USER_DATA_DIR: "true",
+    };
+    await installBuiltPlugin(vault.path, {
+        pluginId,
+        artifactRoot: process.cwd(),
+        pluginData,
+        enableOnStartup: !localStorageEntries,
+    });
+    const endpoint = join(vault.userDataPath, "DevToolsActivePort");
+    await rm(endpoint, { force: true });
+    const child = await launchObsidian({
+        binary,
+        vaultPath: vault.path,
+        userDataPath: vault.userDataPath,
+        env: cliEnv,
+        remoteDebuggingPort: 0,
+    });
+    try {
+        const port = await waitFor(
+            "the temporary profile's debugging port",
+            async () => Number((await readFile(endpoint, "utf8")).split("\n")[0]),
+            (value) => Number.isInteger(value) && value > 0 && value <= 65535
+        );
+        await withObsidianPage(port, async (page) => {
+            const browser = page.context().browser();
+            if (!browser) throw new Error("Missing test browser");
+            const cdp = await browser.newBrowserCDPSession();
+            const { processInfo } = await cdp.send("SystemInfo.getProcessInfo");
+            const owner = processInfo.find((entry) => entry.type === "browser");
+            if (!owner || owner.id !== child.process.pid) throw new Error("Unexpected Obsidian process");
+            await waitForObsidianPageVault(page, vault.path);
+        });
+        await preseedTrustedVaultState(port, vault.id);
+        if (localStorageEntries) {
+            await withObsidianPage(port, (page) => preseedLocalStorage(page, localStorageEntries));
+        }
+        await trustVaultIfPrompted(port);
+        await waitForPluginCatalogue(port, pluginId);
+        if (localStorageEntries) await enablePluginAndSave(port, pluginId);
+        else await ensurePluginLoaded(port, pluginId);
+        await waitForPluginReady(port, pluginId);
+        await waitForObsidianUiIdle(port);
+        const app = {
+            async stop() {
+                try {
+                    await withObsidianPage(port, async (page) => {
+                        await waitForObsidianPageVault(page, vault.path);
+                        await page.close();
+                    });
+                } finally {
+                    await child.stop();
+                }
+            },
+        };
+        return { app, cliEnv, remoteDebuggingPort: port };
+    } catch (error) {
+        await child.stop();
+        throw error;
+    }
+}
+
 async function startSession(options: StartObsidianLiveSyncSessionOptions) {
     const { vault, cliBinary } = options;
-    const session = await startObsidianLiveSyncSession({
-        ...options,
-        env:
-            process.platform === "win32"
-                ? { APPDATA: vault.xdgConfigPath, LOCALAPPDATA: vault.xdgCachePath, USERPROFILE: vault.homePath }
-                : options.env,
-    });
-    async function evaluate<T>(expression: string): Promise<T> {
+    const session =
+        process.platform === "win32" ? await startWindowsSession(options) : await startObsidianLiveSyncSession(options);
+    let useTestPage = false;
+    async function evaluate<T>(expression: string, probe = false): Promise<T> {
         if (process.platform !== "win32") return evalObsidianJson<T>(cliBinary, expression, session.cliEnv);
         // The Windows CLI may connect to an existing instance. Check the full path before any operation.
         const expected = JSON.stringify(vault.path.split("\\").join("/").toLowerCase());
         const code = `(()=>{if(app.vault.adapter.getBasePath().replaceAll(String.fromCharCode(92),"/").toLowerCase()!==${expected})throw Error("Unexpected Vault");return (${expression})})()`;
-        const result = await runObsidianCli(
-            cliBinary,
-            [`vault=${basename(vault.path)}`, "eval", `code=${code}`],
-            session.cliEnv
-        );
-        if (result.code !== 0 || !result.stdout.startsWith("=> ")) {
-            throw new Error(`Obsidian CLI evaluation failed (exit ${result.code}): ${result.stderr || result.stdout}`);
+        if (!useTestPage) {
+            const result = await runObsidianCli(
+                cliBinary,
+                [`vault=${basename(vault.path)}`, "eval", `code=${code}`],
+                session.cliEnv
+            );
+            if (result.code === 0 && result.stdout.startsWith("=> ")) return JSON.parse(result.stdout.slice(3)) as T;
+            // Never replay a write, a path mismatch or an ambiguous CLI failure.
+            if (!probe || result.code !== 0 || result.stderr.trim() || result.stdout.trim() !== "Vault not found.") {
+                throw new Error(
+                    `Obsidian CLI evaluation failed (exit ${result.code}): ${result.stderr || result.stdout}`
+                );
+            }
+            console.log("Obsidian.com could not see the temporary Vault. Using its verified test window.");
+            useTestPage = true;
         }
-        return JSON.parse(result.stdout.slice(3)) as T;
+        return withObsidianPage(session.remoteDebuggingPort, async (page) => {
+            await waitForObsidianPageVault(page, vault.path);
+            return JSON.parse(await page.evaluate<string>(code)) as T;
+        });
     }
-    return { ...session, evaluate };
+    if (process.platform === "win32") {
+        try {
+            assertEqual(await evaluate<boolean>("JSON.stringify(true)", true), true, "Temporary Vault probe failed.");
+        } catch (error) {
+            await session.app.stop();
+            throw error;
+        }
+    }
+    return { ...session, evaluate, vaultPath: vault.path };
 }
 
 type ObsidianLiveSyncSession = Awaited<ReturnType<typeof startSession>>;
@@ -233,6 +340,7 @@ async function importThroughUI(session: ObsidianLiveSyncSession, settingPath: st
     );
     assertEqual(opened, true, "The real Markdown import command was unavailable.");
     await withObsidianPage(session.remoteDebuggingPort, async (page) => {
+        if (process.platform === "win32") await waitForObsidianPageVault(page, session.vaultPath);
         const notice = page.locator(".notice").filter({ hasText: `設定 Markdown「${settingPath}」` });
         await notice
             .locator("a")
@@ -249,11 +357,12 @@ async function main() {
     const startedAt = Date.now();
     const binary = requireObsidianBinary();
     const cli = discoverObsidianCli(
-        process.platform === "win32" && !process.env.OBSIDIAN_CLI
-            ? { OBSIDIAN_CLI: join(dirname(binary), "Obsidian.com") }
-            : process.env
+        process.platform === "win32" ? { OBSIDIAN_CLI: join(dirname(binary), "Obsidian.com") } : process.env
     );
     if (!cli.binary) throw new Error(`Could not find obsidian-cli. Checked paths: ${cli.checked.join(", ")}`);
+    if (process.platform === "win32" && cli.binary !== join(dirname(binary), "Obsidian.com")) {
+        throw new Error("Expected the official Obsidian.com beside Obsidian.exe");
+    }
     await mkdir(diagnosticsDirectory, { recursive: true });
     const sourceVault = await createTemporaryVault("livesync-markdown-source-");
     const receivers: Awaited<ReturnType<typeof createTemporaryVault>>[] = [];

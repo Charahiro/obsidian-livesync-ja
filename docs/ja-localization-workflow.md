@@ -64,23 +64,41 @@ the sandbox. Keep the publication on hold until the complete suite passes.
 
 For 1.0.34 and subsequent changes to settings import, export, or persistence,
 run the real Markdown round trip after the production build. Use a separate
-shell for this step. Leave any running personal Obsidian session alone.
+shell for this step. A personal Obsidian session may stay open. Never close,
+restart, or change it. Use the guarded Windows runner described below. If
+those safeguards are missing or isolation cannot be verified, stop publication.
 
 ```powershell
-if (Get-Process -Name Obsidian -ErrorAction SilentlyContinue) {
-    throw 'An Obsidian session is already open. Defer the isolated test.'
-}
+$before = @(Get-Process -Name Obsidian -ErrorAction SilentlyContinue | Select-Object Id, StartTime)
 $scratch = Join-Path (Get-Location) ('_testdata\ja-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $scratch | Out-Null
 $env:TEMP = $env:TMP = $scratch
 $env:E2E_OBSIDIAN_DIAGNOSTICS_DIR = Join-Path $scratch 'report'
-npm.cmd run test:e2e:obsidian:setting-markdown-roundtrip
-if ($LASTEXITCODE -ne 0) { throw 'The settings round trip failed.' }
+try {
+    npm.cmd run test:e2e:obsidian:setting-markdown-roundtrip
+    if ($LASTEXITCODE -ne 0) { throw 'The settings round trip failed.' }
+} finally {
+    foreach ($proc in $before) {
+        if ((Get-Process -Id $proc.Id -ErrorAction Stop).StartTime -ne $proc.StartTime) {
+            throw 'An existing Obsidian process changed. Review before publishing.'
+        }
+    }
+}
 ```
 
-The test uses the official `Obsidian.com` beside `Obsidian.exe` on Windows
-unless `OBSIDIAN_CLI` is set. It checks the temporary Vault path before each
-CLI operation, passes large fixtures as JSON outside the Vault, and allows
+The Windows test launches a temporary profile on a dynamically allocated
+debugging port. It checks the browser process ID against the launched child
+and the full Vault path before setup. It never sends a second open URI via
+the CLI. Only the test window and child process are closed.
+
+Use only the official `Obsidian.com` beside `Obsidian.exe` for CLI commands.
+The first command is a read-only probe scoped to the temporary Vault. Only
+if that probe returns `Vault not found.` with exit code zero and empty stderr
+may the test run the same operations through its verified Playwright window.
+Keep the full path guard inside every evaluation. Never retry a write through
+another channel. A mismatch or any other failure blocks publication.
+
+The test passes large fixtures as JSON outside the Vault and allows
 settings to finish loading after restart. Check both credential modes in
 `report/setting-markdown-roundtrip.json` against the current `main.js` hash.
 Do not use an earlier report for a different build.

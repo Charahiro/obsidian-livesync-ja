@@ -1,23 +1,18 @@
-# Self-hosted LiveSync 日本語版 1.0.58
+# Self-hosted LiveSync 日本語版 1.0.59
 
-upstream Self-hosted LiveSync 1.0.58 を取り込んだ日本語版です。
+## 改善
 
-## P2P 同期を再開する前に
-
-**CLI と WebPeer を含むすべての端末で Self-hosted LiveSync を同じバージョンに更新してください。**
+- ステータスバーとエディターのアイコンを見直し、同期の進捗、アップロード待ち、未解決の競合をひと目で確認しやすくしました。[アイコンの説明](https://github.com/vrtmrz/obsidian-livesync#information-in-the-status-bar)をご覧ください。
+- 幅の狭いエディターでは、関連する表示項目がまとまって折り返されます。CSS スニペットで `.livesync-status-statusline > .livesync-stat-item` を使っている場合は、`.livesync-status-statusline .livesync-stat-item` に置き換えてください。
 
 ## 修正
 
-- CouchDB の初回取得から連続同期の開始までの間に手動同期を要求した場合、手動の要求をスキップして連続同期を維持するようになりました。([#1401](https://github.com/vrtmrz/obsidian-livesync/issues/1401))
-- P2P ルームを開き直す際、前のセッションが終了するのを待つようになりました。再接続後に前のセッションが新しいセッションの購読を解除する問題を修正しました。
-- iOS でテキストファイルを取り込むときや再スキャンするときに、UTF-8 のバイト順マーク（BOM）を保持するようになりました。([#1056](https://github.com/vrtmrz/obsidian-livesync/issues/1056))
-- オブジェクトストレージ同期で、LaTeX の `\frac` など、チャンクの先頭にある文字列 `\f` が欠落する問題を修正しました。([#1439](https://github.com/vrtmrz/obsidian-livesync/issues/1439))
-  - **端末にすでに誤って保存されたチャンクは、更新だけでは修復されません。** 影響を受けた場合は同期を一時停止し、すべてのコピーをバックアップしてから、[取得（Fetch）による復旧手順](https://github.com/vrtmrz/obsidian-livesync/blob/1.0.58/docs/troubleshooting.md#object-storage-drops-characters-from-a-note)に従ってください。古いレコードの一部は、チャンク ID を検証できないと元の内容を特定できない場合があります。
+- Obsidian の起動時に CouchDB に接続できない場合も、自動同期の設定が適用されるようになりました。エンドツーエンド暗号化が有効な場合、リモートのチャンクの安全性を確認できなくても、定期同期や LiveSync モードを開始できます。ローカルの確認だけが成功し、安全でないチャンクが見つかった場合は、通知にリモートの件数が不明と表示されます。([#1447](https://github.com/vrtmrz/obsidian-livesync/issues/1447))
+- 「サーバー要件を確認」で、CouchDB と同様に、`cors.origins` のカンマの前後に空白がある場合や、リストに `*` が含まれる場合も受け付けるようになりました。([#373](https://github.com/vrtmrz/obsidian-livesync/issues/373))
 
-## CLI
+## 謝辞
 
-- 変更されたキーと値の組、およびキューの項目だけを保存し、同期中のディスク書き込みを減らしました。([PR #1381](https://github.com/vrtmrz/obsidian-livesync/pull/1381))
-- 更新後の CLI で各 Vault を初めて開く際、既存の `keyvalue-db.json` があれば `keyvalue-db.sqlite` に取り込み、元のファイルを `keyvalue-db.json.imported` に改名します。
+CouchDB の設定チェックを修正してくださった @searchformyusername さんに感謝します。([PR #1448](https://github.com/vrtmrz/obsidian-livesync/pull/1448))
 
 ## BRATによる導入手順（推奨）
 

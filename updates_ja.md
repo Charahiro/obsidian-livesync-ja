@@ -12,6 +12,24 @@ Issue報告、プルリクエスト、スポンサーシップ、そしてOpenAI
 
 ## 未リリース
 
+## 1.0.59
+
+2026年12月28日
+
+### 改善
+
+- ステータスバーとエディターのアイコンを見直し、同期の進捗、アップロード待ち、未解決の競合をひと目で確認しやすくしました。[アイコンの説明](https://github.com/vrtmrz/obsidian-livesync#information-in-the-status-bar)をご覧ください。
+- 幅の狭いエディターでは、関連する表示項目がまとまって折り返されます。CSS スニペットで `.livesync-status-statusline > .livesync-stat-item` を使っている場合は、`.livesync-status-statusline .livesync-stat-item` に置き換えてください。
+
+### 修正
+
+- Obsidian の起動時に CouchDB に接続できない場合も、自動同期の設定が適用されるようになりました。エンドツーエンド暗号化が有効な場合、リモートのチャンクの安全性を確認できなくても、定期同期や LiveSync モードを開始できます。ローカルの確認だけが成功し、安全でないチャンクが見つかった場合は、通知にリモートの件数が不明と表示されます。([#1447](https://github.com/vrtmrz/obsidian-livesync/issues/1447))
+- 「サーバー要件を確認」で、CouchDB と同様に、`cors.origins` のカンマの前後に空白がある場合や、リストに `*` が含まれる場合も受け付けるようになりました。([#373](https://github.com/vrtmrz/obsidian-livesync/issues/373))
+
+### 謝辞
+
+CouchDB の設定チェックを修正してくださった @searchformyusername さんに感謝します。([PR #1448](https://github.com/vrtmrz/obsidian-livesync/pull/1448))
+
 ## 1.0.58
 
 2026年12月23日

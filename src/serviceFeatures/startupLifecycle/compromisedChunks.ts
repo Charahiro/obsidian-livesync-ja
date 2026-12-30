@@ -1,15 +1,11 @@
 import { uiText, uiFormat } from "@/common/uiText";
-import {
-    LOG_LEVEL_NOTICE,
-    LOG_LEVEL_VERBOSE,
-    Logger,
-    type LOG_LEVEL,
-} from "@vrtmrz/livesync-commonlib/compat/common/logger";
+import { LOG_LEVEL_NOTICE, LOG_LEVEL_VERBOSE } from "@vrtmrz/livesync-commonlib/compat/common/logger";
 import type { ObsidianLiveSyncSettings } from "@vrtmrz/livesync-commonlib/compat/common/types";
 import { countCompromisedChunks } from "@vrtmrz/livesync-commonlib/compat/pouchdb/negotiation";
 import type { Rebuilder } from "@vrtmrz/livesync-commonlib/compat/interfaces/DatabaseRebuilder";
 import type { Confirm } from "@vrtmrz/livesync-commonlib/compat/interfaces/Confirm";
 import type { LiveSyncLocalDB } from "@vrtmrz/livesync-commonlib/compat/pouchdb/LiveSyncLocalDB";
+import type { LogFunction } from "@vrtmrz/livesync-commonlib/compat/services/lib/logUtils";
 import { $msg } from "@/common/translation";
 
 interface CompromisedChunkCounter {
@@ -25,7 +21,7 @@ export interface CompromisedChunksDependencies {
     readonly confirm: Pick<Confirm, "askSelectStringDialogue">;
     readonly rebuilder: Pick<Rebuilder, "scheduleRebuild" | "scheduleFetch">;
     readonly performRestart: () => void;
-    readonly log: (message: unknown, level?: LOG_LEVEL) => void;
+    readonly log: LogFunction;
 }
 
 function hasCompromisedChunkCounter(value: object | undefined): value is CompromisedChunkCounter {
@@ -43,7 +39,7 @@ function readOnline(value: boolean | (() => boolean)): boolean {
  * former rebuild, fetch, or dismiss dialogue semantics.
  */
 export async function checkCompromisedChunks(dependencies: CompromisedChunksDependencies): Promise<boolean> {
-    Logger(`Checking for compromised chunks...`, LOG_LEVEL_VERBOSE);
+    dependencies.log(`Checking chunk safety...`, LOG_LEVEL_VERBOSE);
     if (!dependencies.settings.encrypt) {
         // If not encrypted, we do not need to check for compromised chunks.
         return true;
@@ -53,40 +49,25 @@ export async function checkCompromisedChunks(dependencies: CompromisedChunksDepe
         .readFromDatabase(countCompromisedChunks)
         .catch(() => false as const);
     const remote = dependencies.getActiveReplicator();
-    const remoteCompromised =
+    const remoteCheck =
         readOnline(dependencies.isOnline) && hasCompromisedChunkCounter(remote)
-            ? await remote.countCompromisedChunks()
-            : 0;
+            ? await remote.countCompromisedChunks().catch(() => false as const)
+            : undefined;
     if (localCompromised === false) {
-        Logger(
-            uiText(
-                "Failed to count compromised chunks in local database",
-                "ローカルデータベースの破損チャンクを集計できませんでした。"
-            ),
-            LOG_LEVEL_NOTICE
-        );
+        dependencies.log(uiText("Failed to complete the local chunk safety check.", "ローカルのチャンクの安全性を確認できませんでした。"), LOG_LEVEL_NOTICE);
         return false;
     }
-    if (remoteCompromised === false) {
-        Logger(
-            uiText(
-                "Failed to count compromised chunks in remote database",
-                "リモートデータベースの破損チャンクを集計できませんでした。"
-            ),
-            LOG_LEVEL_NOTICE
-        );
-        return false;
+    if (remoteCheck === false) {
+        dependencies.log(uiText("Skipped the remote chunk safety check. Continuing as if offline.", "リモートのチャンクの安全性確認をスキップしました。オフライン時と同様に処理を続けます。"), LOG_LEVEL_NOTICE);
     }
+    const remoteCompromised = remoteCheck === false || remoteCheck === undefined ? 0 : remoteCheck;
     if (remoteCompromised === 0 && localCompromised === 0) {
         return true;
     }
-    Logger(
-        uiFormat(
-            "Found compromised chunks : {0} in local, {1} in remote",
-            "破損チャンクがローカルに {0} 件、リモートに {1} 件見つかりました。",
-            localCompromised,
-            remoteCompromised
-        ),
+    dependencies.log(
+        typeof remoteCheck === "number"
+            ? uiFormat("Found insecure chunks: {0} in local, {1} in remote.", "安全でないチャンクがローカルに {0} 件、リモートに {1} 件見つかりました。", localCompromised, remoteCheck)
+            : uiFormat("Found insecure chunks: {0} in local. Remote count unknown.", "安全でないチャンクがローカルに {0} 件見つかりました。リモートの件数は不明です。", localCompromised),
         LOG_LEVEL_NOTICE
     );
     const title = $msg("moduleMigration.insecureChunkExist.title");
